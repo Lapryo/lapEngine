@@ -26,6 +26,8 @@ namespace lapCore
             throw runtime_error("[ERROR] Project JSON returned null when loading project");
         }
 
+        projectJson.dump(4);
+
         // Then make it
         return MakeProject(projectJson);
     }

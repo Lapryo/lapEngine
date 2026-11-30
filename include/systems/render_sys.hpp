@@ -4,12 +4,41 @@
 using namespace lapCore;
 
 #include "raylib.h"
+#include "rlgl.h"
+#include <string>
 #include "eutil.hpp"
 
-const string UIGradient_fragShaderSrc = R"(
-#version 330
+inline std::string GetUIGradientFragmentShaderSource()
+{
+    std::string source;
 
-out vec4 finalColor;
+    switch (rlGetVersion())
+    {
+        case RL_OPENGL_ES_20:
+            source = "#version 100\n"
+                     "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+                     "precision highp float;\n"
+                     "#else\n"
+                     "precision mediump float;\n"
+                     "#endif\n"
+                     "#define finalColor gl_FragColor\n";
+            break;
+        case RL_OPENGL_ES_30:
+            source = "#version 300 es\n"
+                     "precision highp float;\n"
+                     "out vec4 finalColor;\n";
+            break;
+        case RL_OPENGL_21:
+            source = "#version 120\n"
+                     "#define finalColor gl_FragColor\n";
+            break;
+        default:
+            source = "#version 330\n"
+                     "out vec4 finalColor;\n";
+            break;
+    }
+
+    source += R"(
 
 uniform vec2 rectPosition;
 uniform vec2 rectSize;
@@ -57,12 +86,22 @@ void main()
         localT = 1.0;
     }
 
-    finalColor = mix(
-        colors[index],
-        colors[index + 1],
-        localT
-    );
+    // GLES 2.0 requires constant-index expressions for uniform arrays
+    // in fragment shaders. A fixed-bound loop satisfies that restriction.
+    vec4 result = colors[0];
+    for (int i = 0; i < 15; ++i)
+    {
+        if (i == index)
+        {
+            result = mix(colors[i], colors[i + 1], localT);
+        }
+    }
+
+    finalColor = result;
 })";
+
+    return source;
+}
 
 using namespace EUTIL::Other;
 
@@ -95,19 +134,24 @@ public:
 
     ~RenderSystem()
     {
-        UnloadShader(UIGradient_fragShader);
+        if (UIGradient_fragShader.id != 0 &&
+            UIGradient_fragShader.id != rlGetShaderIdDefault())
+        {
+            UnloadShader(UIGradient_fragShader);
+        }
     }
 
     RenderSystem(
         Scene *scene, 
         unsigned int order
     ) : System(order, scene) {
-        UIGradient_fragShader = LoadShaderFromMemory(nullptr, UIGradient_fragShaderSrc.c_str());
+        const std::string shaderSource = GetUIGradientFragmentShaderSource();
+        UIGradient_fragShader = LoadShaderFromMemory(nullptr, shaderSource.c_str());
 
         gradientColorLocation =
             GetShaderLocation(
                 UIGradient_fragShader,
-                "colors"
+                "colors[0]"
             );
 
         gradientColorCountLocation =
