@@ -2,9 +2,6 @@
 #include "scene.hpp"
 #include "elements.hpp"
 
-using namespace lapCore;
-using namespace ELEMENTS::Physics;
-
 PhysicsSystem::~PhysicsSystem()
 {
     b2DestroyWorld(worldID);

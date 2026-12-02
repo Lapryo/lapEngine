@@ -4,9 +4,6 @@
 #include <fstream>
 #include <sstream>
 
-using namespace lapCore::EUTIL;
-using namespace Other;
-
 string
 Functions::ReadFileToString(const filesystem::path& filePath, bool withPrefix)
 {
@@ -151,13 +148,13 @@ Functions::UITransformToRect(UITransform transform, Vector2 logicalResolution)
 }
 
 Vector2
-Functions::FrameVectorToVec2(Functions::FrameVector vector,
+Functions::FrameVectorToVec2(Functions::FrameVector std::vector,
                              Vector2 logicalResolution)
 {
     Vector2 vec;
 
-    vec.x = vector.scale.x * logicalResolution.x + vector.offset.x;
-    vec.y = vector.scale.y * logicalResolution.y + vector.offset.y;
+    vec.x = std::vector.scale.x * logicalResolution.x + std::vector.offset.x;
+    vec.y = std::vector.scale.y * logicalResolution.y + std::vector.offset.y;
 
     return vec;
 }

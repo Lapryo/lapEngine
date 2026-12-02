@@ -5,12 +5,6 @@
 #include "middleman.hpp"
 #include "elements.hpp"
 
-using namespace lapCore;
-using namespace ELEMENTS::Render;
-using namespace ELEMENTS::Render::UI;
-using namespace ELEMENTS::Physics;
-using namespace ELEMENTS::Other;
-
 void
 lapCore::RegisterElements()
 {

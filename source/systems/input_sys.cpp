@@ -2,8 +2,6 @@
 #include "world.hpp"
 #include "event.hpp"
 
-using namespace lapCore;
-
 bool
 InputSystem::HandleKeyboardInput(Scene* scene, ActionMap::InputEntry& entry,
                                  int key)

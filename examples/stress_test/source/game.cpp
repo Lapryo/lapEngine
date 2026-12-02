@@ -11,8 +11,6 @@ generally try to avoid coding like this, there's a reason why Projects exist.
 but thank you AI for this.
 */
 
-using namespace std;
-
 namespace StressTest
 {
     constexpr int GRID_SIZE = 50;

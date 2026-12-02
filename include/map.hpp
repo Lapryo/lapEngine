@@ -4,15 +4,10 @@
 #include <entt/entt.hpp>
 #include <raylib.h>
 
-using namespace std;
-
 namespace lapCore
 {
     struct ResourceManager;
     struct Scene;
-    using namespace entt;
-
-    using Object = entity;
 
     struct Tileset
     {
@@ -69,7 +64,7 @@ namespace lapCore
 
         Vector2 size = {0, 0}, tileSize = {0, 0};
 
-        using TileLayer = pair<string, vector<Tile>>;
+        using TileLayer = pair<string, std::vector<Tile>>;
         map<unsigned int, TileLayer> layers;
 
         //         LAYER ID     TILESET INFO
@@ -80,7 +75,7 @@ namespace lapCore
 
         void
         LoadFromTMJ(ResourceManager* resources, const string& filePath);
-        vector<MapObjectData>
+        std::vector<MapObjectData>
         LoadObjects(Scene* scene);
 
         void

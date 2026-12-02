@@ -7,8 +7,6 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace lapCore::ELEMENTS::Physics;
-
 static float
 CalculatePan(Vector2 direction)
 {

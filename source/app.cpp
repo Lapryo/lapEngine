@@ -8,11 +8,6 @@
 #include <rlImGui.h>
 #endif
 
-using namespace lapCore;
-using namespace EUTIL;
-using namespace Functions;
-using namespace EUTIL::Other;
-
 lapCore::App::App(Project& project) : world(this, project) {}
 
 void

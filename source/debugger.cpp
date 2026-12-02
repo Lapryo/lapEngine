@@ -10,11 +10,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
-#include <vector>
+#include <std::vector>
 
 #endif
-
-using namespace lapCore;
 
 #ifdef LAP_DEBUG
 
@@ -28,8 +26,8 @@ struct ObjectInspector
     Object object;
 };
 
-static std::vector<Scene*> openScenes;
-static std::vector<ObjectInspector> openObjects;
+static std::std::vector<Scene*> openScenes;
+static std::std::vector<ObjectInspector> openObjects;
 
 // ============================================================
 // Inspector Titles

@@ -10,11 +10,6 @@
 
 namespace lapCore
 {
-    using namespace std;
-    using namespace entt;
-    using json = nlohmann::json;
-    using Object = entity;
-
     struct ResourceManager;
 
     struct IProjectElementData;

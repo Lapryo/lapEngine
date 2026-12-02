@@ -29,18 +29,3 @@ what is needed!)
 #include "json/unpacker.hpp"
 
 #include "project/deserializer.hpp"
-
-using namespace lapCore;
-using namespace EUTIL;
-using namespace ELEMENTS;
-
-using namespace ELEMENTS::Render;
-using namespace EUTIL::Render;
-using namespace ELEMENTS::Render::UI;
-using namespace EUTIL::Render::UI;
-using namespace ELEMENTS::Other;
-using namespace EUTIL::Other;
-
-using namespace ELEMENTS::Physics;
-
-using namespace Functions;

@@ -3,65 +3,64 @@
 #include <nlohmann/json.hpp>
 #include <filesystem>
 
-using namespace std;
-
 namespace lapCore
 {
     using json = nlohmann::json;
 
     // Helpers
-    filesystem::path
-    GetGroupPath(const filesystem::path& replacementPath);
-    filesystem::path
+    std::filesystem::path
+    GetGroupPath(const std::filesystem::path& replacementPath);
+    std::filesystem::path
     UnpackGroupedFile(const json& fileJson,
-                      const filesystem::path& startingPath,
-                      const string& category);
-    filesystem::path
-    GetDirectoryPath(json& fileJson, const filesystem::path& startingPath,
-                     const string& category, const string& key);
+                      const std::filesystem::path& startingPath,
+                      const std::string& category);
+    std::filesystem::path
+    GetDirectoryPath(json& fileJson, const std::filesystem::path& startingPath,
+                     const std::string& category, const std::string& key);
 
     json
     UnpackArrayOrInline(
-        const json& projectJson, const string& key,
-        function<json(json&, filesystem::path, string)> unpackerFunction,
-        filesystem::path startingPath, string optional);
+        const json& projectJson, const std::string& key,
+        std::function<json(json&, std::filesystem::path, std::string)>
+            unpackerFunction,
+        std::filesystem::path startingPath, std::string optional);
 
     // Unpacking
 
     json
-    UnpackAsset(json& assetJson, const filesystem::path& startingPath,
-                const string& optional);
+    UnpackAsset(json& assetJson, const std::filesystem::path& startingPath,
+                const std::string& optional);
     json
-    UnpackPrefab(json& prefabJson, const filesystem::path& startingPath,
-                 const string& optional);
+    UnpackPrefab(json& prefabJson, const std::filesystem::path& startingPath,
+                 const std::string& optional);
 
     json
-    UnpackScene(json& sceneJson, const filesystem::path& startingPath,
-                const string& optional);
+    UnpackScene(json& sceneJson, const std::filesystem::path& startingPath,
+                const std::string& optional);
     json
-    UnpackSystem(json& systemJson, const filesystem::path& startingPath,
-                 const string& optional);
+    UnpackSystem(json& systemJson, const std::filesystem::path& startingPath,
+                 const std::string& optional);
 
     json
-    UnpackObject(json& objectJson, const filesystem::path& startingPath,
-                 const string& optional);
+    UnpackObject(json& objectJson, const std::filesystem::path& startingPath,
+                 const std::string& optional);
     json
-    UnpackElement(json& elementJson, const filesystem::path& startingPath,
-                  const string& optional);
+    UnpackElement(json& elementJson, const std::filesystem::path& startingPath,
+                  const std::string& optional);
 
     json
     UnpackInstancedPrefab(json& instancedPrefabJson,
-                          const filesystem::path& startingPath,
-                          const string& optional);
+                          const std::filesystem::path& startingPath,
+                          const std::string& optional);
     json
     UnpackPrefabModification(json& prefabModificationJson,
-                             const filesystem::path& startingPath,
-                             const string& optional);
+                             const std::filesystem::path& startingPath,
+                             const std::string& optional);
     json
     UnpackChildPrefab(json& childPrefabJson,
-                      const filesystem::path& startingPath,
-                      const string& optional);
+                      const std::filesystem::path& startingPath,
+                      const std::string& optional);
 
     json
-    UnpackMultidirectoryProject(const filesystem::path& projectFilePath);
+    UnpackMultidirectoryProject(const std::filesystem::path& projectFilePath);
 } // namespace lapCore

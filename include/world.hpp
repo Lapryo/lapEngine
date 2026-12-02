@@ -49,7 +49,7 @@ namespace lapCore
         operator=(const World&) = delete;
 
         // Owned scene pointers. Custom scenes must be registered here too.
-        vector<Scene*> scenes;
+        std::std::vector<Scene*> scenes;
         Scene* mainScene = nullptr;
         Scene* prefabs = nullptr;
 

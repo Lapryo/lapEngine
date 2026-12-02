@@ -7,8 +7,6 @@
 
 namespace lapCore
 {
-    using namespace EUTIL::Math;
-
     struct ActionMap
     {
         enum class ControlType
@@ -28,7 +26,7 @@ namespace lapCore
         {
             ControlType controlType;
             InputType inputType;
-            vector<int> codes;
+            std::vector<int> codes;
         };
 
         struct InputDeadzone
@@ -49,13 +47,13 @@ namespace lapCore
             id_type eventID;
         };
 
-        map<string, InputEntry> actions;
+        std::map<std::string, InputEntry> actions;
 
         void
-        RegisterAction(const string& actionName, const InputEntry& entry);
+        RegisterAction(const std::string& actionName, const InputEntry& entry);
         void
-        RegisterAction(const string& actionName, id_type eventID,
-                       vector<int> codes, bool sustain, InputType inputType,
-                       ControlType controlType);
+        RegisterAction(const std::string& actionName, id_type eventID,
+                       std::vector<int> codes, bool sustain,
+                       InputType inputType, ControlType controlType);
     };
 } // namespace lapCore

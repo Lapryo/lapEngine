@@ -6,11 +6,6 @@
 #include "project/registration.hpp"
 #include "eutil.hpp"
 
-using namespace lapCore;
-
-using namespace EUTIL::Functions;
-using namespace std;
-
 namespace lapCore
 {
     Project
@@ -62,7 +57,7 @@ namespace lapCore
             return *this;
 
         // Clone before modifying this object (clone failures are harmless).
-        vector<ElementDataPtr> clonedElements;
+        std::vector<ElementDataPtr> clonedElements;
         clonedElements.reserve(other.elements.size());
         for (const auto& element : other.elements)
             clonedElements.push_back(element ? element->Clone() : nullptr);

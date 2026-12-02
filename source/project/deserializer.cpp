@@ -5,10 +5,7 @@
 #include <algorithm>
 #include <iostream>
 #include <string>
-#include <vector>
-
-using namespace lapCore;
-using namespace std;
+#include <std::vector>
 
 namespace lapCore
 {
@@ -30,10 +27,10 @@ namespace lapCore
         return project;
     }
 
-    vector<ProjectAssetData>
+    std::vector<ProjectAssetData>
     MakeAssets(const json& assetsJson)
     {
-        vector<ProjectAssetData> assets;
+        std::vector<ProjectAssetData> assets;
 
         for (const auto& assetJson : assetsJson)
             if (assetJson.is_object())
@@ -62,10 +59,10 @@ namespace lapCore
         return asset;
     }
 
-    vector<ProjectObjectData>
+    std::vector<ProjectObjectData>
     MakeObjects(const json& objectsJson, bool prefab)
     {
-        vector<ProjectObjectData> objects;
+        std::vector<ProjectObjectData> objects;
 
         for (const auto& objectJson : objectsJson)
             if (objectJson.is_object())
@@ -90,10 +87,10 @@ namespace lapCore
         return object;
     }
 
-    vector<ElementDataPtr>
+    std::vector<ElementDataPtr>
     MakeElements(const json& elementsJson)
     {
-        vector<ElementDataPtr> elements;
+        std::vector<ElementDataPtr> elements;
 
         for (const auto& elementJson : elementsJson)
             if (elementJson.is_object())
@@ -126,10 +123,11 @@ namespace lapCore
         return element;
     }
 
-    vector<ProjectSceneData>
-    MakeScenes(const json& scenesJson, const vector<ProjectObjectData>& prefabs)
+    std::vector<ProjectSceneData>
+    MakeScenes(const json& scenesJson,
+               const std::vector<ProjectObjectData>& prefabs)
     {
-        vector<ProjectSceneData> scenes;
+        std::vector<ProjectSceneData> scenes;
 
         for (const auto& sceneJson : scenesJson)
             if (sceneJson.is_object())
@@ -139,7 +137,8 @@ namespace lapCore
     }
 
     ProjectSceneData
-    MakeScene(const json& sceneJson, const vector<ProjectObjectData>& prefabs)
+    MakeScene(const json& sceneJson,
+              const std::vector<ProjectObjectData>& prefabs)
     {
         ProjectSceneData scene;
 
@@ -281,7 +280,7 @@ namespace lapCore
     namespace
     {
         const ProjectObjectData*
-        FindPrefab(const std::vector<ProjectObjectData>& prefabs,
+        FindPrefab(const std::std::vector<ProjectObjectData>& prefabs,
                    const std::string& name)
         {
             for (const auto& prefab : prefabs)
@@ -294,9 +293,9 @@ namespace lapCore
         // default descendant of the prefab named "Enemy".
         void
         BuildPrefabChildren(ProjectInstancedPrefabData& instance,
-                            const std::vector<ProjectObjectData>& prefabs,
+                            const std::std::vector<ProjectObjectData>& prefabs,
                             const json& childOverrides,
-                            std::vector<std::string>& ancestry)
+                            std::std::vector<std::string>& ancestry)
         {
             for (const auto& childPrefab : prefabs)
             {
@@ -381,7 +380,7 @@ namespace lapCore
 
     ProjectInstancedPrefabData
     MakeInstancedPrefab(const json& instancedPrefabJson,
-                        const vector<ProjectObjectData>& prefabs)
+                        const std::vector<ProjectObjectData>& prefabs)
     {
         ProjectInstancedPrefabData result{};
         if (!instancedPrefabJson.is_object())
@@ -409,7 +408,7 @@ namespace lapCore
         // An instance can override its root name/parent/index. Children are
         // automatically derived from prefab definitions and then overridden
         // by the keyed `modifications.children` object.
-        std::vector<std::string> ancestry{result.prefabName};
+        std::std::vector<std::string> ancestry{result.prefabName};
         json childrenMods = normalizedMods.value("children", json::object());
         // Also accept a top-level keyed "children" object for compatibility.
         if (instancedPrefabJson.contains("children") &&
@@ -449,11 +448,11 @@ namespace lapCore
         return result;
     }
 
-    vector<ProjectInstancedPrefabData>
+    std::vector<ProjectInstancedPrefabData>
     MakeInstancedPrefabs(const json& instancedPrefabsJson,
-                         const vector<ProjectObjectData>& prefabs)
+                         const std::vector<ProjectObjectData>& prefabs)
     {
-        vector<ProjectInstancedPrefabData> instances;
+        std::vector<ProjectInstancedPrefabData> instances;
         if (!instancedPrefabsJson.is_array())
             return instances;
 
@@ -492,10 +491,10 @@ namespace lapCore
         return instances;
     }
 
-    vector<ProjectSystemData>
+    std::vector<ProjectSystemData>
     MakeSystems(const json& systemsJson)
     {
-        vector<ProjectSystemData> systems;
+        std::vector<ProjectSystemData> systems;
 
         for (const auto& systemJson : systemsJson)
             if (systemJson.is_object())

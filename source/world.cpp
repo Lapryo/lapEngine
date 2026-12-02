@@ -14,8 +14,6 @@
 
 // TODO: Add string serialization
 
-using namespace lapCore;
-
 namespace
 {
     // Retained scenes keep their SoundPoints (and raylib playback handles)

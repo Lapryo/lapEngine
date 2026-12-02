@@ -4,12 +4,7 @@
 
 namespace lapCore
 {
-    using namespace std;
-    using namespace entt;
-
     struct Scene;
-
-    using Object = entity;
 
     class System
     {

@@ -208,8 +208,8 @@ namespace lapCore::mmJSON
     json
     Serializer<b2Polygon>::to_json(const b2Polygon& p, SerializeContext* ctx)
     {
-        vector<float> vertices;
-        vector<float> normals;
+        std::vector<float> vertices;
+        std::vector<float> normals;
 
         for (int i = 0; i < p.count; i++)
         {
@@ -278,7 +278,7 @@ namespace lapCore::mmJSON
                     float x = mesh.vertices[vi * 3];
                     float y = mesh.vertices[vi * 3 + 1];
 
-                    // 4. Assign to your Box2D vector (ignoring Z for 2D
+                    // 4. Assign to your Box2D std::vector (ignoring Z for 2D
                     // physics)
                     points[current_point_index] = b2Vec2{x, y};
                     current_point_index++;
@@ -319,8 +319,10 @@ namespace lapCore::mmJSON
                 Serializer<b2Vec2>::from_json(p.centroid, j.at("centroid"));
             p.radius = j.value("radius", 0.f);
             p.count = j.value("count", 0);
-            vector<float> vertices = j.value("vertices", vector<float>());
-            vector<float> normals = j.value("normals", vector<float>());
+            std::vector<float> vertices =
+                j.value("vertices", std::vector<float>());
+            std::vector<float> normals =
+                j.value("normals", std::vector<float>());
             for (int i = 0; i < p.count; i++)
             {
                 p.vertices[i] = b2Vec2{vertices[i * 2], vertices[i * 2 + 1]};

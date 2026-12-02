@@ -6,22 +6,17 @@
 #include <cmath>
 #include <limits>
 #include <string>
-#include <vector>
-
-using namespace lapCore;
-using namespace ELEMENTS::Render;
-using namespace ELEMENTS::Render::UI;
-using namespace ELEMENTS::Physics;
+#include <std::vector>
 
 namespace
 {
     // Preserve authored newlines. Wrap words inside the frame; an individual
     // oversize word wraps by UTF-8 codepoint instead of overflowing the panel.
-    std::vector<std::string>
+    std::std::vector<std::string>
     WrapLabelText(const std::string& text, Font font, float size, float spacing,
                   float maxWidth)
     {
-        std::vector<std::string> lines;
+        std::std::vector<std::string> lines;
         if (maxWidth <= 0.f)
             return {text};
         auto fits = [&](const std::string& value)
@@ -385,7 +380,7 @@ RenderSystem::Update(float deltaTime, registry& registry)
     if (needsResort)
         RebuildRenderList(registry);
 
-    // These are retained member vectors. Clearing at the start also avoids
+    // These are retained member std::vectors. Clearing at the start also avoids
     // accumulating entries if a previous update returned prematurely.
     worldSpace.clear();
     screenSpace.clear();
@@ -548,10 +543,10 @@ RenderSystem::Update(float deltaTime, registry& registry)
         const float usableWidth =
             std::max(0.f, geometry.rect.width - label->padding.left -
                               label->padding.right);
-        const std::vector<std::string> lines =
+        const std::std::vector<std::string> lines =
             label->wordWrap ? WrapLabelText(label->text, font, label->fontSize,
                                             label->spacing, usableWidth)
-                            : std::vector<std::string>{label->text};
+                            : std::std::vector<std::string>{label->text};
         const float lineHeight = label->fontSize * 1.5f;
         float maxLineWidth = 0.f;
         for (const auto& line : lines)
@@ -596,7 +591,8 @@ RenderSystem::Update(float deltaTime, registry& registry)
         }
     };
 
-    auto drawEntries = [&](const vector<RenderEntry>& entries, Camera2D* camera)
+    auto drawEntries =
+        [&](const std::vector<RenderEntry>& entries, Camera2D* camera)
     {
         for (const auto& entry : entries)
         {

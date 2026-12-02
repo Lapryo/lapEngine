@@ -7,8 +7,6 @@
 
 namespace lapCore
 {
-    using namespace std;
-    using namespace entt;
     using Object = entity;
     using json = nlohmann::json;
 
@@ -92,7 +90,7 @@ namespace lapCore
         string name, parent;
         int index;
 
-        vector<unique_ptr<IProjectElementData>> elements;
+        std::vector<unique_ptr<IProjectElementData>> elements;
 
         ProjectObjectData() = default;
 
@@ -110,16 +108,16 @@ namespace lapCore
         string prefabName;
         ProjectObjectData objectData;
 
-        vector<ProjectInstancedPrefabData> children;
+        std::vector<ProjectInstancedPrefabData> children;
     };
 
     struct ProjectSceneData
     {
         string name;
-        vector<ProjectSystemData> systems;
-        vector<ProjectObjectData> objects;
+        std::vector<ProjectSystemData> systems;
+        std::vector<ProjectObjectData> objects;
 
-        vector<ProjectInstancedPrefabData> instancedPrefabs;
+        std::vector<ProjectInstancedPrefabData> instancedPrefabs;
 
         Color backgroundColor = WHITE;
     };
@@ -129,9 +127,9 @@ namespace lapCore
         string name, version;
         filesystem::path path;
 
-        vector<ProjectAssetData> assets;
-        vector<ProjectSceneData> scenes;
-        vector<ProjectObjectData> prefabs;
+        std::vector<ProjectAssetData> assets;
+        std::vector<ProjectSceneData> scenes;
+        std::vector<ProjectObjectData> prefabs;
     };
 
     Project

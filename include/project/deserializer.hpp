@@ -5,41 +5,40 @@
 
 namespace lapCore
 {
-    using namespace std;
-
     using json = nlohmann::json;
     using ElementDataPtr = unique_ptr<IProjectElementData>;
 
-    vector<ProjectAssetData>
+    std::vector<ProjectAssetData>
     MakeAssets(const json& assetsJson);
     ProjectAssetData
     MakeAsset(const json& assetJson);
 
-    vector<ProjectObjectData>
+    std::vector<ProjectObjectData>
     MakeObjects(const json& objectsJson, bool prefab = false);
     ProjectObjectData
     MakeObject(const json& objectJson, bool prefab = false);
 
-    vector<ElementDataPtr>
+    std::vector<ElementDataPtr>
     MakeElements(const json& elementsJson);
     ElementDataPtr
     MakeElement(const json& elementJson);
 
-    vector<ProjectSceneData>
+    std::vector<ProjectSceneData>
     MakeScenes(const json& scenesJson,
-               const vector<ProjectObjectData>& prefabs);
+               const std::vector<ProjectObjectData>& prefabs);
     ProjectSceneData
-    MakeScene(const json& sceneJson, const vector<ProjectObjectData>& prefabs);
+    MakeScene(const json& sceneJson,
+              const std::vector<ProjectObjectData>& prefabs);
 
-    vector<ProjectInstancedPrefabData>
+    std::vector<ProjectInstancedPrefabData>
     MakeInstancedPrefabs(const json& instancedPrefabsJson,
-                         const vector<ProjectObjectData>& prefabs);
+                         const std::vector<ProjectObjectData>& prefabs);
 
     ProjectInstancedPrefabData
     MakeInstancedPrefab(const json& instancedPrefabJson,
-                        const vector<ProjectObjectData>& prefabs);
+                        const std::vector<ProjectObjectData>& prefabs);
 
-    vector<ProjectSystemData>
+    std::vector<ProjectSystemData>
     MakeSystems(const json& systemsJson);
     ProjectSystemData
     MakeSystem(const json& systemJson);

@@ -19,8 +19,6 @@ WISHLIST:
 
 #include "resourcemanager.hpp"
 
-using namespace std;
-
 namespace lapCore::mmJSON
 {
     // EUTIL
@@ -486,7 +484,7 @@ namespace lapCore::mmJSON
     json
     Serializer<UIGradient>::to_json(const UIGradient& g, SerializeContext* ctx)
     {
-        vector<vector<unsigned char>> colorPts;
+        std::vector<std::vector<unsigned char>> colorPts;
         for (const auto& color : g.colorPoints)
             colorPts.push_back({color.r, color.g, color.b, color.a});
 
@@ -731,7 +729,7 @@ namespace lapCore::mmJSON
     json
     Serializer<Parameters>::to_json(const Parameters& p, SerializeContext* ctx)
     {
-        vector<json> parameters;
+        std::vector<json> parameters;
         for (const auto& param : p.parameters)
         {
             auto paramJson = mmJSON::Serializer<Parameter>::to_json(param, ctx);
@@ -745,7 +743,7 @@ namespace lapCore::mmJSON
     {
         if (j.contains("values"))
         {
-            vector<Parameter> params;
+            std::vector<Parameter> params;
             for (const auto& paramJson : j["values"])
             {
                 Parameter param;

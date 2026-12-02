@@ -3,10 +3,6 @@
 #include "elements.hpp"
 #include "event.hpp"
 
-using namespace lapCore;
-using namespace ELEMENTS;
-using namespace ELEMENTS::Render::UI;
-
 // A drop-in replacement for gui_sys.cpp. No GUISystem header changes required.
 // Scene objects are assumed to live below scene->root, as in lapEngine.
 

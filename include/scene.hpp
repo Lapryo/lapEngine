@@ -4,19 +4,10 @@
 #include "project/project.hpp"
 #include "eutil.hpp"
 
-using namespace lapCore;
-using namespace entt;
-using namespace std;
-
 namespace lapCore
 {
-    using namespace EUTIL;
-    using namespace Functions;
-    using namespace Other;
-
+    using Object = entt::entity;
     struct World;
-
-    using Object = entity;
 
     struct ObjectData
     {
@@ -59,7 +50,7 @@ namespace lapCore
                   ShiftMode shiftMode = ShiftMode::CLUMPING);
 
         // Gets all objects with a specific id
-        vector<Object>
+        std::std::vector<Object>
         FindObjects(id_type id);
 
         // Gets the first object with a specific id (the one closest to the
@@ -68,7 +59,7 @@ namespace lapCore
         FindFirstObject(id_type id);
 
         // Gets all children of a specific parent
-        vector<Object>
+        std::std::vector<Object>
         GetChildren(Object parent);
 
         // Gets the child at a specific index
@@ -76,7 +67,7 @@ namespace lapCore
         FindChild(Object parent, unsigned int index = -1);
 
         // Gets all children of a specific parent with the same ids
-        vector<Object>
+        std::vector<Object>
         FindChildren(Object parent, id_type id);
 
         // Finds the first child with a specific id under a specific parent (the

@@ -1,32 +1,34 @@
 #pragma once
 
 #include "system.hpp"
-using namespace lapCore;
 
-class GUISystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    GUISystem(Scene* scene, unsigned int order) : System(order, scene) {}
-
-    void
-    Update(float deltaTime, registry& registry) override;
-
-    void
-    ResetInUIList();
-
-    void
-    MarkUIDirty(Scene* scene, registry& registry, entity entity);
-
-    void
-    Connect(registry& registry);
-    void
-    Disconnect(registry& registry) override;
-    void
-    OnUIUpdated(registry& registry, Object entity);
-
-    string
-    GetName() const override
+    class GUISystem : public System
     {
-        return "gui";
-    }
-};
+    public:
+        GUISystem(Scene* scene, unsigned int order) : System(order, scene) {}
+
+        void
+        Update(float deltaTime, entt::registry& registry) override;
+
+        void
+        ResetInUIList();
+
+        void
+        MarkUIDirty(Scene* scene, entt::registry& registry, entt::entity entity);
+
+        void
+        Connect(entt::registry& registry);
+        void
+        Disconnect(entt::registry& registry) override;
+        void
+        OnUIUpdated(entt::registry& registry, Object entity);
+
+        std::string
+        GetName() const override
+        {
+            return "gui";
+        }
+    };
+}

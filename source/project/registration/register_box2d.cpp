@@ -5,8 +5,6 @@
 #include "middleman.hpp"
 #include "box2d/box2d.h"
 
-using namespace lapCore;
-
 void
 lapCore::RegisterBox2D()
 {

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "system.hpp"
-using namespace lapCore;
 
 #include "raylib.h"
 #include "rlgl.h"
@@ -104,8 +103,6 @@ void main()
     return source;
 }
 
-using namespace EUTIL::Other;
-
 class RenderSystem : public System
 {
 public:
@@ -130,7 +127,7 @@ public:
         RenderType type;
     };
 
-    vector<RenderEntry> worldSpace, screenSpace;
+    std::vector<RenderEntry> worldSpace, screenSpace;
 
     ~RenderSystem()
     {
@@ -176,7 +173,7 @@ public:
     void
     RebuildRenderList(registry& registry);
 
-    vector<RenderEntry> renderList;
+    std::vector<RenderEntry> renderList;
     bool needsResort = true;
 
     DebugLevel debugLevel = DebugLevel::NONE;

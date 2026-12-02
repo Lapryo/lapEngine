@@ -1,7 +1,6 @@
 #pragma once
 
 #include "system.hpp"
-using namespace lapCore;
 
 class ScriptSystem : public System
 {

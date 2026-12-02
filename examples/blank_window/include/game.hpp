@@ -15,14 +15,13 @@ optional, but saves you from the hassle of doing "lapCore::" before everything.
 */
 
 #include "core.hpp"
-using namespace lapCore;
 
 namespace BlankWindow
 {
-    class Game : public App
+    class Game : public lapCore::App
     {
     public:
-        Game(lapCore::Project& project) : App(project) {}
+        Game(lapCore::Project& project) : lapCore::App(project) {}
         bool
         Init() override;
         void

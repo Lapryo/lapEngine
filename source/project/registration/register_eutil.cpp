@@ -5,10 +5,6 @@
 #include "middleman.hpp"
 #include "eutil.hpp"
 
-using namespace lapCore;
-using namespace EUTIL::Render;
-using namespace EUTIL::Render::UI;
-
 void
 lapCore::RegisterEUTIL()
 {
@@ -20,7 +16,7 @@ lapCore::RegisterEUTIL()
     Middleman::Register<ScrollSettings>("scroll-settings");
     Middleman::Register<Animated>("animated");
     Middleman::Register<Direction2D>("direction-2d");
-    Middleman::Register<FrameVector>("frame-vector");
+    Middleman::Register<FrameVector>("frame-std::vector");
     Middleman::Register<Padding>("padding");
     Middleman::Register<UITransform>("ui-transform");
 }

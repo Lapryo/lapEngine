@@ -2,9 +2,6 @@
 #include "elements.hpp"
 #include "event.hpp"
 
-using namespace lapCore;
-using namespace ELEMENTS::Other;
-
 void
 ScriptSystem::Update(float deltaTime, registry& registry)
 {

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core.hpp"
-using namespace lapCore;
 
 namespace StressTest
 {

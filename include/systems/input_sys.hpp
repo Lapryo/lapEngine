@@ -2,7 +2,6 @@
 
 #include "system.hpp"
 #include "actionmap.hpp"
-using namespace lapCore;
 
 class InputSystem : public System
 {
@@ -12,10 +11,10 @@ public:
     void
     Update(float deltaTime, registry& registry) override;
 
-    vector<int> consumedKeys;
-    vector<int> consumedMouseButtons;
-    vector<int> consumedGamepadButtons;
-    vector<int> consumedGamepadAxes;
+    std::vector<int> consumedKeys;
+    std::vector<int> consumedMouseButtons;
+    std::vector<int> consumedGamepadButtons;
+    std::vector<int> consumedGamepadAxes;
 
     string
     GetName() const override

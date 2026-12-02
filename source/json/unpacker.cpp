@@ -3,8 +3,6 @@
 
 namespace lapCore
 {
-    using namespace EUTIL::Functions;
-
     const char* REPLACEMENT_KEYWORD = "file@";
 
     bool

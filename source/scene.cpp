@@ -11,9 +11,6 @@
 #include "debugger.hpp"
 #endif
 
-using namespace lapCore;
-using namespace EUTIL::Functions;
-
 namespace lapCore
 {
     Object
@@ -252,11 +249,11 @@ namespace lapCore
         return object;
     }
 
-    vector<Object>
+    std::vector<Object>
     Scene::FindObjects(id_type id)
     {
         auto view = objects.view<ObjectData>();
-        vector<Object> result;
+        std::vector<Object> result;
 
         for (auto entity : view)
         {
@@ -303,14 +300,14 @@ namespace lapCore
         return closestObject;
     }
 
-    vector<Object>
+    std::vector<Object>
     Scene::GetChildren(Object parent)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
             return {};
 
-        auto result = vector<Object>();
+        auto result = std::vector<Object>();
         for (const auto& [index, child] : parentData->children)
         {
             result.push_back(child);
@@ -333,14 +330,14 @@ namespace lapCore
         return null;
     }
 
-    vector<Object>
+    std::vector<Object>
     Scene::FindChildren(Object parent, id_type id)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
             return {};
 
-        vector<Object> result;
+        std::vector<Object> result;
         for (const auto& [index, child] : parentData->children)
         {
             auto* childData = GetObject(child);

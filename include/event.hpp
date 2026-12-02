@@ -9,10 +9,6 @@ namespace lapCore
 {
     struct Scene;
 
-    using Object = entity;
-    using namespace entt;
-    using namespace std;
-
     // =========================================================================
     // Event Containers
     // =========================================================================
@@ -35,7 +31,7 @@ namespace lapCore
             type = type_hash<EventContainer<Args...>>::value();
         }
 
-        vector<Listener> listeners;
+        std::vector<Listener> listeners;
     };
 
     // =========================================================================

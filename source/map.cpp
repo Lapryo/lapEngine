@@ -6,10 +6,6 @@
 #include <nlohmann/json.hpp>
 #include "world.hpp"
 
-using namespace lapCore;
-using namespace EUTIL;
-using namespace Functions;
-
 void
 GetTileset(Map& map, const json& tilesetJson, const string& filePath,
            unsigned int tilesetIndex, ResourceManager* resources)
@@ -212,10 +208,10 @@ lapCore::Map::LoadFromTMJ(ResourceManager* resources, const string& filePath)
     GetLayers(*this, mapJson);
 }
 
-vector<lapCore::Map::MapObjectData>
+std::vector<lapCore::Map::MapObjectData>
 lapCore::Map::LoadObjects(Scene* scene)
 {
-    vector<MapObjectData> mapObjects;
+    std::vector<MapObjectData> mapObjects;
 
     // Should i load it as children to the root? or should they be grouped by
     // objects?
