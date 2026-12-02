@@ -21,7 +21,8 @@ namespace lapCore
 {
     inline unordered_map<id_type, string> hashRegistry;
 
-    inline hashed_string HASH(const char* name)
+    inline hashed_string
+    HASH(const char* name)
     {
         hashed_string hash{name};
 
@@ -30,13 +31,15 @@ namespace lapCore
         return hash;
     }
 
-    inline id_type HASH_ID(const char* name)
+    inline id_type
+    HASH_ID(const char* name)
     {
         auto hash = HASH(name);
         return hash.value();
     }
 
-    inline const string GET_FORMER_HASHED(id_type id)
+    inline const string
+    GET_FORMER_HASHED(id_type id)
     {
         auto it = hashRegistry.find(id);
         if (it != hashRegistry.end())
@@ -44,7 +47,8 @@ namespace lapCore
         return "";
     }
 
-    static json SerializeEventID(entt::id_type id)
+    static json
+    SerializeEventID(entt::id_type id)
     {
         std::string name = GET_FORMER_HASHED(id);
 
@@ -54,7 +58,8 @@ namespace lapCore
         return id;
     }
 
-    static entt::id_type DeserializeEventID(const json& j)
+    static entt::id_type
+    DeserializeEventID(const json& j)
     {
         if (j.is_number_unsigned())
             return j.get<entt::id_type>();
@@ -72,21 +77,21 @@ namespace lapCore
         return 0;
     }
 
-    #define DEBUG_LEVEL DebugLevel::HIGH
+#define DEBUG_LEVEL DebugLevel::HIGH
 
     namespace EUTIL
     {
         namespace Console
         {
-            constexpr const char* _RESET   = "\033[0m";
-            constexpr const char* _RED     = "\033[31m";
-            constexpr const char* _GREEN   = "\033[32m";
-            constexpr const char* _YELLOW  = "\033[33m";
-            constexpr const char* _BLUE    = "\033[34m";
+            constexpr const char* _RESET = "\033[0m";
+            constexpr const char* _RED = "\033[31m";
+            constexpr const char* _GREEN = "\033[32m";
+            constexpr const char* _YELLOW = "\033[33m";
+            constexpr const char* _BLUE = "\033[34m";
             constexpr const char* _MAGENTA = "\033[35m";
-            constexpr const char* _CYAN    = "\033[36m";
-            constexpr const char* _WHITE   = "\033[37m";
-        }
+            constexpr const char* _CYAN = "\033[36m";
+            constexpr const char* _WHITE = "\033[37m";
+        } // namespace Console
 
         namespace Math
         {
@@ -124,12 +129,11 @@ namespace lapCore
                 RIGHT
             };
 
-            template <typename T>
-            struct Range
+            template <typename T> struct Range
             {
                 T upper, lower;
             };
-        }
+        } // namespace Math
 
         namespace Render
         {
@@ -165,10 +169,12 @@ namespace lapCore
 
                 enum class UIListSpreading
                 {
-                    BUNCH_START, // 1 - 2 - 3 --
+                    BUNCH_START,  // 1 - 2 - 3 --
                     BUNCH_MIDDLE, // - 1 - 2 - 3 -
-                    BUNCH_END, // -- 1 - 2 - 3
-                    EVENLY, // - 1 - 2 - 3 - .. NOT THE SAME AS BUNCH_MIDDLE, ELEMENTS ARE DISTRIBUTED EQUALLY WITH SPACE ON BOTH ENDS
+                    BUNCH_END,    // -- 1 - 2 - 3
+                    EVENLY,    // - 1 - 2 - 3 - .. NOT THE SAME AS BUNCH_MIDDLE,
+                               // ELEMENTS ARE DISTRIBUTED EQUALLY WITH SPACE ON
+                               // BOTH ENDS
                     DISTANCING // 1 -- 2 -- 3
                 };
 
@@ -183,13 +189,16 @@ namespace lapCore
                     FrameVector anchor{};
                     float rotation{0.f};
 
-                    bool dirty{true}; // If true, the parentAbsRect and absoluteRect will be recalculated on the next update
+                    bool dirty{
+                        true}; // If true, the parentAbsRect and absoluteRect
+                               // will be recalculated on the next update
                 };
-            }
+            } // namespace UI
 
             struct Renderable
             {
-                // Not to be changed, i mean you can, but it wont do anything, itll just be overwritten by the render system
+                // Not to be changed, i mean you can, but it wont do anything,
+                // itll just be overwritten by the render system
                 Rectangle drawRect{0, 0, 0, 0};
 
                 int zlayer{0}, ySort{0};
@@ -213,16 +222,18 @@ namespace lapCore
                 unsigned int index{0}, columns{0};
                 vector<float> frameTimes{0.f};
             };
-        }
+        } // namespace Render
 
         namespace Other
         {
             enum class DebugLevel
             {
-                NONE, // As the name suggests, nothing will be printed
-                LOW, // Minimal debugging information (only errors)
-                MEDIUM, // Moderate debugging information (errors, warnings & notices)
-                HIGH, // Extensive debugging information, covers nearly everything (errors, warnings, notices, info)
+                NONE,   // As the name suggests, nothing will be printed
+                LOW,    // Minimal debugging information (only errors)
+                MEDIUM, // Moderate debugging information (errors, warnings &
+                        // notices)
+                HIGH,   // Extensive debugging information, covers nearly
+                        // everything (errors, warnings, notices, info)
             };
 
             enum class LogType
@@ -245,43 +256,61 @@ namespace lapCore
                 CLUMPING,
                 SUBSEQUENT
             };
-        }
+        } // namespace Other
 
         namespace Functions
         {
             using namespace Render::UI;
 
-            string ReadFileToString(const filesystem::path &filePath, bool withPrefix = true);
-            void WriteStringToFile(const string &filePath, const string &data);
+            string
+            ReadFileToString(const filesystem::path& filePath,
+                             bool withPrefix = true);
+            void
+            WriteStringToFile(const string& filePath, const string& data);
 
-            nlohmann::json ReadFileToJsonObject(const string &filePath, bool withPrefix = true);
+            nlohmann::json
+            ReadFileToJsonObject(const string& filePath,
+                                 bool withPrefix = true);
 
-            bool IsPointInViewportSpace(::Vector2 point, ::Vector2 logicalResolution, ::Camera2D* camera);
-            bool IsRectangleInViewportSpace(Rectangle rect, ::Vector2 logicalResolution, ::Camera2D* camera);
+            bool
+            IsPointInViewportSpace(::Vector2 point, ::Vector2 logicalResolution,
+                                   ::Camera2D* camera);
+            bool
+            IsRectangleInViewportSpace(Rectangle rect,
+                                       ::Vector2 logicalResolution,
+                                       ::Camera2D* camera);
 
-            Rectangle GetCameraViewport(::Vector2 logicalResolution, ::Camera2D* camera);
+            Rectangle
+            GetCameraViewport(::Vector2 logicalResolution, ::Camera2D* camera);
 
-            Vector2 GetMouseInViewportSpace(::Vector2 logicalResolution);
+            Vector2
+            GetMouseInViewportSpace(::Vector2 logicalResolution);
 
-            Rectangle UITransformToRect(UITransform transform, ::Vector2 logicalResolution);
-            Vector2 FrameVectorToVec2(FrameVector vector, ::Vector2 logicalResolution);
+            Rectangle
+            UITransformToRect(UITransform transform,
+                              ::Vector2 logicalResolution);
+            Vector2
+            FrameVectorToVec2(FrameVector vector, ::Vector2 logicalResolution);
 
-            inline bool isRenderableVisible(const Render::Renderable &r)
+            inline bool
+            isRenderableVisible(const Render::Renderable& r)
             {
-                return r.visible && r.inheritedVisible && (!r.inUIList || !r.inheritsUI || r.listVisible);
+                return r.visible && r.inheritedVisible &&
+                       (!r.inUIList || !r.inheritsUI || r.listVisible);
             }
 
-            void dbgln(const string &message, Other::LogType type = Other::LogType::INFO);
-            void dbgln(const string &message, const char* colorCode, Other::LogType type = Other::LogType::INFO);
+            void
+            dbgln(const string& message,
+                  Other::LogType type = Other::LogType::INFO);
+            void
+            dbgln(const string& message, const char* colorCode,
+                  Other::LogType type = Other::LogType::INFO);
 
             template <typename T>
-            void ShiftMap(
-                map<unsigned int, T>& map,
-                Other::ShiftMode shiftMode,
-                unsigned int pos,
-                const T& replacementValue,
-                bool right = true
-            )
+            void
+            ShiftMap(map<unsigned int, T>& map, Other::ShiftMode shiftMode,
+                     unsigned int pos, const T& replacementValue,
+                     bool right = true)
             {
                 vector<unsigned int> keys;
 
@@ -297,7 +326,8 @@ namespace lapCore
                             break;
 
                         if (it->first == UINT_MAX)
-                            throw overflow_error("Cannot shift beyond UINT_MAX");
+                            throw overflow_error(
+                                "Cannot shift beyond UINT_MAX");
 
                         keys.push_back(it->first);
 
@@ -348,19 +378,22 @@ namespace lapCore
             }
 
             template <typename T>
-            void BinarySerialize(const T& value, const string& filePath)
+            void
+            BinarySerialize(const T& value, const string& filePath)
             {
-                ofstream stream(GetApplicationDirectory() + filePath, ios::binary);
+                ofstream stream(GetApplicationDirectory() + filePath,
+                                ios::binary);
 
                 dbgln("Saving to: " + filePath, Other::LogType::INFO);
-                dbgln("Stream open: " + to_string(stream.is_open()), Other::LogType::INFO);
-                dbgln("Stream good: " + to_string(stream.good()), Other::LogType::INFO);
+                dbgln("Stream open: " + to_string(stream.is_open()),
+                      Other::LogType::INFO);
+                dbgln("Stream good: " + to_string(stream.good()),
+                      Other::LogType::INFO);
 
                 if (!stream.is_open())
                 {
-                    throw runtime_error(
-                        "Could not open save file: " + filePath
-                    );
+                    throw runtime_error("Could not open save file: " +
+                                        filePath);
                 }
 
                 cereal::BinaryOutputArchive archive(stream);
@@ -368,15 +401,18 @@ namespace lapCore
             }
 
             template <typename T>
-            T BinaryDeserialize(const string& filePath)
+            T
+            BinaryDeserialize(const string& filePath)
             {
                 T value;
 
-                ifstream stream(GetApplicationDirectory() + filePath, ios::binary);
+                ifstream stream(GetApplicationDirectory() + filePath,
+                                ios::binary);
 
                 if (!stream.is_open())
                 {
-                    throw runtime_error("Failed to open file for binary deserialization");
+                    throw runtime_error(
+                        "Failed to open file for binary deserialization");
                 }
 
                 cereal::BinaryInputArchive archive(stream);
@@ -389,16 +425,18 @@ namespace lapCore
             {
                 namespace Vec2
                 {
-                    inline b2Vec2 box2d(Vector2 vec)
+                    inline b2Vec2
+                    box2d(Vector2 vec)
                     {
                         return {vec.x, vec.y};
                     }
-                    inline Vector2 raylib(b2Vec2 vec)
+                    inline Vector2
+                    raylib(b2Vec2 vec)
                     {
                         return {vec.x, vec.y};
                     }
-                }
-            }
-        }
-    }
-}
+                } // namespace Vec2
+            } // namespace Convert
+        } // namespace Functions
+    } // namespace EUTIL
+} // namespace lapCore

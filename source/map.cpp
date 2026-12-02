@@ -10,7 +10,9 @@ using namespace lapCore;
 using namespace EUTIL;
 using namespace Functions;
 
-void GetTileset(Map& map, const json& tilesetJson, const string &filePath, unsigned int tilesetIndex, ResourceManager* resources)
+void
+GetTileset(Map& map, const json& tilesetJson, const string& filePath,
+           unsigned int tilesetIndex, ResourceManager* resources)
 {
     Map::TilesetInfo tileset;
 
@@ -32,7 +34,9 @@ void GetTileset(Map& map, const json& tilesetJson, const string &filePath, unsig
     map.tilesets[tilesetIndex] = tileset;
 }
 
-void GetTilesets(Map& map, const json& mapJson, const string& filePath, ResourceManager* resources)
+void
+GetTilesets(Map& map, const json& mapJson, const string& filePath,
+            ResourceManager* resources)
 {
     if (mapJson.contains("tilesets"))
     {
@@ -50,7 +54,9 @@ constexpr uint32_t FLIP_V = 0x40000000;
 constexpr uint32_t FLIP_D = 0x20000000;
 constexpr uint32_t TILE_MASK = 0x1FFFFFFF;
 
-void GetTiles(Map& map, const json& layerDataJson, unsigned int layerID, string layerName)
+void
+GetTiles(Map& map, const json& layerDataJson, unsigned int layerID,
+         string layerName)
 {
     Map::TileLayer tileLayer;
     tileLayer.first = layerName;
@@ -58,7 +64,7 @@ void GetTiles(Map& map, const json& layerDataJson, unsigned int layerID, string 
     for (unsigned int i = 0; i < layerDataJson.size(); i++)
     {
         uint32_t rawGID = layerDataJson.at(i).get<uint32_t>();
-        
+
         bool flipX = rawGID & FLIP_H;
         bool flipY = rawGID & FLIP_V;
         bool flipD = rawGID & FLIP_D;
@@ -84,7 +90,8 @@ void GetTiles(Map& map, const json& layerDataJson, unsigned int layerID, string 
         // Determine which tileset this tile belongs to
         for (const auto& [tilesetIndex, tileset] : map.tilesets)
         {
-            if (tileID >= tileset.firstGID && tileID < tileset.firstGID + tileset.count)
+            if (tileID >= tileset.firstGID &&
+                tileID < tileset.firstGID + tileset.count)
             {
                 tile.tileset = tilesetIndex;
                 auto it = tileset.types.find(tileID);
@@ -101,7 +108,9 @@ void GetTiles(Map& map, const json& layerDataJson, unsigned int layerID, string 
     map.layers[layerID] = tileLayer;
 }
 
-void GetObjects(Map& map, const json& objectsJson, unsigned int layerID, string layerName)
+void
+GetObjects(Map& map, const json& objectsJson, unsigned int layerID,
+           string layerName)
 {
     Map::TileLayer tileLayer;
     tileLayer.first = layerName;
@@ -128,8 +137,9 @@ void GetObjects(Map& map, const json& objectsJson, unsigned int layerID, string 
             for (const auto& propJson : objectJson.at("properties"))
             {
                 string propName = propJson.value("name", "");
-                if (propName == "") break;
-                
+                if (propName == "")
+                    break;
+
                 string propVal = propJson.value("value", "");
                 tile.properties[propName] = propVal;
             }
@@ -137,7 +147,8 @@ void GetObjects(Map& map, const json& objectsJson, unsigned int layerID, string 
 
         for (const auto& [tilesetIndex, tileset] : map.tilesets)
         {
-            if (tile.id >= tileset.firstGID && tile.id < tileset.firstGID + tileset.count)
+            if (tile.id >= tileset.firstGID &&
+                tile.id < tileset.firstGID + tileset.count)
             {
                 tile.tileset = tilesetIndex;
 
@@ -154,11 +165,12 @@ void GetObjects(Map& map, const json& objectsJson, unsigned int layerID, string 
     map.layers[layerID] = tileLayer;
 }
 
-void GetLayer(Map& map, const json& layerJson, unsigned int index)
+void
+GetLayer(Map& map, const json& layerJson, unsigned int index)
 {
     string layerType = layerJson.value("type", "");
     string layerName = layerJson.value("name", "");
-    
+
     if (layerType == "tilelayer")
     {
         const auto& data = layerJson.at("data");
@@ -172,12 +184,12 @@ void GetLayer(Map& map, const json& layerJson, unsigned int index)
     else
         return;
 
-    
     if (layerJson.value("type", "") != "tilelayer")
         return;
 }
 
-void GetLayers(Map& map, const json& mapJson)
+void
+GetLayers(Map& map, const json& mapJson)
 {
     if (mapJson.contains("layers"))
     {
@@ -186,7 +198,8 @@ void GetLayers(Map& map, const json& mapJson)
     }
 }
 
-void lapCore::Map::LoadFromTMJ(ResourceManager* resources, const string &filePath)
+void
+lapCore::Map::LoadFromTMJ(ResourceManager* resources, const string& filePath)
 {
     json mapJson = ReadFileToJsonObject(filePath, false);
 
@@ -199,11 +212,13 @@ void lapCore::Map::LoadFromTMJ(ResourceManager* resources, const string &filePat
     GetLayers(*this, mapJson);
 }
 
-vector<lapCore::Map::MapObjectData> lapCore::Map::LoadObjects(Scene *scene)
+vector<lapCore::Map::MapObjectData>
+lapCore::Map::LoadObjects(Scene* scene)
 {
     vector<MapObjectData> mapObjects;
 
-    // Should i load it as children to the root? or should they be grouped by objects?
+    // Should i load it as children to the root? or should they be grouped by
+    // objects?
 
     for (const auto& layer : layers)
     {
@@ -211,33 +226,32 @@ vector<lapCore::Map::MapObjectData> lapCore::Map::LoadObjects(Scene *scene)
         {
             MapObjectData data;
 
-            std::string tileName = "tile_" + 
-                std::to_string(layer.first) + "_" + 
-                std::to_string(tileData.id) + "_" + 
-                std::to_string(tileData.rect.x) + "_" + 
-                std::to_string(tileData.rect.y);
+            std::string tileName = "tile_" + std::to_string(layer.first) + "_" +
+                                   std::to_string(tileData.id) + "_" +
+                                   std::to_string(tileData.rect.x) + "_" +
+                                   std::to_string(tileData.rect.y);
 
             auto tileObjID = HASH_ID(tileName.c_str());
             auto tileObject = scene->AddObject(tileObjID);
             objects[layer.first] = tileObjID;
 
-            auto tileset = scene->world->resources.tilesets.TryGet(tilesets[tileData.tileset].id);
-            if (!tileset) continue;
+            auto tileset = scene->world->resources.tilesets.TryGet(
+                tilesets[tileData.tileset].id);
+            if (!tileset)
+                continue;
 
             data.position = {tileData.rect.x, tileData.rect.y};
             if (tileData.id != 0)
             {
-                unsigned int localID = tileData.id - tilesets[tileData.tileset].firstGID;
+                unsigned int localID =
+                    tileData.id - tilesets[tileData.tileset].firstGID;
                 int column = localID % tileset->asset.columns;
                 int row = localID / tileset->asset.columns;
 
                 data.textureID = tileset->asset.textureID;
-                data.sourceRect = {
-                    (float)(column * tileSize.x),
-                    (float)(row * tileSize.y),
-                    (float)tileSize.x,
-                    (float)tileSize.y
-                };
+                data.sourceRect = {(float)(column * tileSize.x),
+                                   (float)(row * tileSize.y), (float)tileSize.x,
+                                   (float)tileSize.y};
 
                 data.destRect = data.sourceRect;
                 data.destRect.x = 0.f;
@@ -286,13 +300,16 @@ vector<lapCore::Map::MapObjectData> lapCore::Map::LoadObjects(Scene *scene)
 
                 data.rotation = rotation;
 
-                data.tint = {255, 255, 255, (unsigned char)(255 * tileData.opacity)};
+                data.tint = {255, 255, 255,
+                             (unsigned char)(255 * tileData.opacity)};
                 data.ySort = data.position.y + tileSize.y;
 
                 if (tileData.isObject)
                 {
-                    data.position.x += (tileData.rect.width / 2.f) - (tileSize.x / 2.f);
-                    data.position.y += (tileData.rect.height / 2.f) - (tileSize.y / 2.f);
+                    data.position.x +=
+                        (tileData.rect.width / 2.f) - (tileSize.x / 2.f);
+                    data.position.y +=
+                        (tileData.rect.height / 2.f) - (tileSize.y / 2.f);
                 }
             }
             else if (tileData.isObject)
@@ -311,14 +328,16 @@ vector<lapCore::Map::MapObjectData> lapCore::Map::LoadObjects(Scene *scene)
     return mapObjects;
 }
 
-void lapCore::Map::Unload()
+void
+lapCore::Map::Unload()
 {
     layers.clear();
     tilesets.clear();
     objects.clear();
 }
 
-void lapCore::Tileset::LoadFromTSJ(const string &filePath)
+void
+lapCore::Tileset::LoadFromTSJ(const string& filePath)
 {
     json tilesetJson = ReadFileToJsonObject(filePath, false);
 
@@ -338,7 +357,8 @@ void lapCore::Tileset::LoadFromTSJ(const string &filePath)
     }
 }
 
-void lapCore::Tileset::Unload()
+void
+lapCore::Tileset::Unload()
 {
     types.clear();
 }

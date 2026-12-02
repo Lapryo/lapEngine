@@ -7,7 +7,8 @@
 
 using namespace lapCore;
 
-void lapCore::RegisterBox2D()
+void
+lapCore::RegisterBox2D()
 {
     Middleman::Register<b2BodyDef>("b2-body-def");
     Middleman::Register<b2ShapeDef>("b2-shape-def");

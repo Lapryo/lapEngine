@@ -15,18 +15,22 @@ namespace lapCore
     {
     public:
         virtual ~App() = default;
-        App(Project &project);
+        App(Project& project);
 
-        void Run();
-        void Shutdown();
+        void
+        Run();
+        void
+        Shutdown();
 
         World world;
 
     protected:
-        virtual bool Init() = 0;
-        virtual void Update(float deltaTime) = 0;
+        virtual bool
+        Init() = 0;
+        virtual void
+        Update(float deltaTime) = 0;
 
     private:
         AppState state = AppState::DEAD;
     };
-}
+} // namespace lapCore

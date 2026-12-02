@@ -7,7 +7,8 @@
 
 using namespace lapCore;
 
-void lapCore::RegisterRaylib()
+void
+lapCore::RegisterRaylib()
 {
     Middleman::Register<Camera2D>("rl-camera-2d");
     Middleman::Register<Vector2>("rl-vector2");

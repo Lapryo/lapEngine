@@ -10,17 +10,21 @@ PhysicsSystem::~PhysicsSystem()
     b2DestroyWorld(worldID);
 }
 
-void PhysicsSystem::RegisterBodies()
+void
+PhysicsSystem::RegisterBodies()
 {
     auto view = scene->objects.view<Physics2D>();
     for (auto [e, physics] : view.each())
     {
         if (!b2Body_IsValid(bodyMap[e]))
-            bodyMap[e] = Create2DBody(physics.bodyDef, physics.shapeDef, physics.polygon);
+            bodyMap[e] = Create2DBody(physics.bodyDef, physics.shapeDef,
+                                      physics.polygon);
     }
 }
 
-b2BodyId PhysicsSystem::Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon)
+b2BodyId
+PhysicsSystem::Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef,
+                            b2Polygon polygon)
 {
     b2BodyId bodyId = b2CreateBody(worldID, &bodyDef);
     b2CreatePolygonShape(bodyId, &shapeDef, &polygon);
@@ -29,7 +33,8 @@ b2BodyId PhysicsSystem::Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2P
 
 const float timeStep = 1.f / 60.f;
 
-void PhysicsSystem::Update(float deltaTime, registry &registry)
+void
+PhysicsSystem::Update(float deltaTime, registry& registry)
 {
     accumulator += deltaTime;
     while (accumulator >= timeStep)
@@ -48,7 +53,8 @@ void PhysicsSystem::Update(float deltaTime, registry &registry)
             b2Rot rotation = b2Body_GetRotation(bodyMap[entity]);
             float radians = atan2f(rotation.s, rotation.c);
             float degrees = radians * RAD2DEG;
-            if (degrees < 0) degrees += 360.0f;
+            if (degrees < 0)
+                degrees += 360.0f;
             origin.rotation = degrees;
         }
     }

@@ -35,25 +35,22 @@ static std::vector<ObjectInspector> openObjects;
 // Inspector Titles
 // ============================================================
 
-static std::string SceneTitle(Scene* scene)
+static std::string
+SceneTitle(Scene* scene)
 {
-    return "Scene: " + GET_FORMER_HASHED(scene->id) +
-           "###scene_" +
+    return "Scene: " + GET_FORMER_HASHED(scene->id) + "###scene_" +
            std::to_string(reinterpret_cast<std::uintptr_t>(scene));
 }
 
-static std::string ObjectTitle(Scene* scene, Object object)
+static std::string
+ObjectTitle(Scene* scene, Object object)
 {
     auto* info = scene->objects.try_get<ObjectData>(object);
 
-    std::string name = info
-        ? GET_FORMER_HASHED(info->id)
-        : "Unknown";
+    std::string name = info ? GET_FORMER_HASHED(info->id) : "Unknown";
 
-    return "Object: " + name +
-           "###object_" +
-           std::to_string(reinterpret_cast<std::uintptr_t>(scene)) +
-           "_" +
+    return "Object: " + name + "###object_" +
+           std::to_string(reinterpret_cast<std::uintptr_t>(scene)) + "_" +
            std::to_string(entt::to_integral(object));
 }
 
@@ -61,13 +58,10 @@ static std::string ObjectTitle(Scene* scene, Object object)
 // Open Inspectors
 // ============================================================
 
-static void OpenScene(Scene* scene)
+static void
+OpenScene(Scene* scene)
 {
-    auto it = std::find(
-        openScenes.begin(),
-        openScenes.end(),
-        scene
-    );
+    auto it = std::find(openScenes.begin(), openScenes.end(), scene);
 
     if (it == openScenes.end())
         openScenes.push_back(scene);
@@ -75,17 +69,13 @@ static void OpenScene(Scene* scene)
         ImGui::SetWindowFocus(SceneTitle(scene).c_str());
 }
 
-static void OpenObject(Scene* scene, Object object)
+static void
+OpenObject(Scene* scene, Object object)
 {
     auto it = std::find_if(
-        openObjects.begin(),
-        openObjects.end(),
+        openObjects.begin(), openObjects.end(),
         [&](const ObjectInspector& inspector)
-        {
-            return inspector.scene == scene &&
-                   inspector.object == object;
-        }
-    );
+        { return inspector.scene == scene && inspector.object == object; });
 
     if (it == openObjects.end())
         openObjects.push_back({scene, object});
@@ -97,13 +87,12 @@ static void OpenObject(Scene* scene, Object object)
 // Object Browser
 // ============================================================
 
-static void DrawObjects(Scene* scene)
+static void
+DrawObjects(Scene* scene)
 {
     for (auto [object, info] : scene->objects.view<ObjectData>().each())
     {
-        ImGui::PushID(
-            static_cast<int>(entt::to_integral(object))
-        );
+        ImGui::PushID(static_cast<int>(entt::to_integral(object)));
 
         if (ImGui::Selectable(GET_FORMER_HASHED(info.id).c_str()))
         {
@@ -118,7 +107,8 @@ static void DrawObjects(Scene* scene)
 // Object Inspector
 // ============================================================
 
-static bool DrawObjectInspector(Scene* scene, Object object)
+static bool
+DrawObjectInspector(Scene* scene, Object object)
 {
     auto& objects = scene->objects;
 
@@ -134,22 +124,14 @@ static bool DrawObjectInspector(Scene* scene, Object object)
 
     std::string title = ObjectTitle(scene, object);
 
-    ImGui::SetNextWindowSize(
-        ImVec2(350, 400),
-        ImGuiCond_FirstUseEver
-    );
+    ImGui::SetNextWindowSize(ImVec2(350, 400), ImGuiCond_FirstUseEver);
 
     if (ImGui::Begin(title.c_str(), &open))
     {
-        ImGui::Text(
-            "Name: %s",
-            GET_FORMER_HASHED(info->id).c_str()
-        );
+        ImGui::Text("Name: %s", GET_FORMER_HASHED(info->id).c_str());
 
-        ImGui::Text(
-            "Object ID: %u",
-            static_cast<unsigned>(entt::to_integral(object))
-        );
+        ImGui::Text("Object ID: %u",
+                    static_cast<unsigned>(entt::to_integral(object)));
 
         // Parent
 
@@ -157,16 +139,11 @@ static bool DrawObjectInspector(Scene* scene, Object object)
         {
             ImGui::Text("Parent: null");
         }
-        else if (auto* parent =
-            objects.try_get<ObjectData>(info->parent))
+        else if (auto* parent = objects.try_get<ObjectData>(info->parent))
         {
-            ImGui::Text(
-                "Parent: %s (%u)",
-                GET_FORMER_HASHED(parent->id).c_str(),
-                static_cast<unsigned>(
-                    entt::to_integral(info->parent)
-                )
-            );
+            ImGui::Text("Parent: %s (%u)",
+                        GET_FORMER_HASHED(parent->id).c_str(),
+                        static_cast<unsigned>(entt::to_integral(info->parent)));
         }
         else
         {
@@ -190,17 +167,12 @@ static bool DrawObjectInspector(Scene* scene, Object object)
                 {
                     ImGui::Text("Child %d: null", index);
                 }
-                else if (auto* data =
-                    objects.try_get<ObjectData>(child))
+                else if (auto* data = objects.try_get<ObjectData>(child))
                 {
                     ImGui::Text(
-                        "Child %d: %s (%u)",
-                        index,
+                        "Child %d: %s (%u)", index,
                         GET_FORMER_HASHED(data->id).c_str(),
-                        static_cast<unsigned>(
-                            entt::to_integral(child)
-                        )
-                    );
+                        static_cast<unsigned>(entt::to_integral(child)));
                 }
                 else
                 {
@@ -237,11 +209,9 @@ static bool DrawObjectInspector(Scene* scene, Object object)
                 {
                     auto name = typeInfo.name();
 
-                    ImGui::BulletText(
-                        "%.*s (Unregistered)",
-                        static_cast<int>(name.size()),
-                        name.data()
-                    );
+                    ImGui::BulletText("%.*s (Unregistered)",
+                                      static_cast<int>(name.size()),
+                                      name.data());
                 }
             }
 
@@ -259,46 +229,32 @@ static bool DrawObjectInspector(Scene* scene, Object object)
 // Scene Inspector
 // ============================================================
 
-static bool DrawSceneInspector(Scene* scene)
+static bool
+DrawSceneInspector(Scene* scene)
 {
     bool open = true;
 
     std::string title = SceneTitle(scene);
 
-    ImGui::SetNextWindowSize(
-        ImVec2(350, 450),
-        ImGuiCond_FirstUseEver
-    );
+    ImGui::SetNextWindowSize(ImVec2(350, 450), ImGuiCond_FirstUseEver);
 
     if (ImGui::Begin(title.c_str(), &open))
     {
-        ImGui::Text(
-            "Name: %s",
-            GET_FORMER_HASHED(scene->id).c_str()
-        );
+        ImGui::Text("Name: %s", GET_FORMER_HASHED(scene->id).c_str());
 
         const auto& color = scene->backgroundColor;
 
         ImGui::Text("Background color:");
         ImGui::SameLine();
 
-        ImGui::ColorButton(
-            "##backgroundColor",
-            ImVec4(
-                color.r / 255.0f,
-                color.g / 255.0f,
-                color.b / 255.0f,
-                color.a / 255.0f
-            ),
-            ImGuiColorEditFlags_NoTooltip,
-            ImVec2(20, 20)
-        );
+        ImGui::ColorButton("##backgroundColor",
+                           ImVec4(color.r / 255.0f, color.g / 255.0f,
+                                  color.b / 255.0f, color.a / 255.0f),
+                           ImGuiColorEditFlags_NoTooltip, ImVec2(20, 20));
 
         // Objects
 
-        if (ImGui::CollapsingHeader(
-            "Objects",
-            ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader("Objects", ImGuiTreeNodeFlags_DefaultOpen))
         {
             DrawObjects(scene);
         }
@@ -312,13 +268,10 @@ static bool DrawSceneInspector(Scene* scene)
                 if (!system)
                     continue;
 
-                ImGui::Text(
-                    "[%d] %s: %s (%.3f ms)",
-                    static_cast<int>(order),
-                    system->GetName().c_str(),
-                    system->active ? "active" : "inactive",
-                    scene->timers[system->GetName()] * 1000.f
-                );
+                ImGui::Text("[%d] %s: %s (%.3f ms)", static_cast<int>(order),
+                            system->GetName().c_str(),
+                            system->active ? "active" : "inactive",
+                            scene->timers[system->GetName()] * 1000.f);
             }
         }
     }
@@ -332,51 +285,29 @@ static bool DrawSceneInspector(Scene* scene)
 // Window Inspector
 // ============================================================
 
-static void DrawWindowInfo(Scene* scene)
+static void
+DrawWindowInfo(Scene* scene)
 {
     auto& window = scene->world->window;
 
-    ImGui::Text(
-        "Title: %s",
-        window.title.c_str()
-    );
+    ImGui::Text("Title: %s", window.title.c_str());
 
-    ImGui::Text(
-        "Resolution: (%d, %d)",
-        static_cast<int>(window.resolution.x),
-        static_cast<int>(window.resolution.y)
-    );
+    ImGui::Text("Resolution: (%d, %d)", static_cast<int>(window.resolution.x),
+                static_cast<int>(window.resolution.y));
 
-    ImGui::Text(
-        "Logical Resolution: (%d, %d)",
-        static_cast<int>(window.logical_resolution.x),
-        static_cast<int>(window.logical_resolution.y)
-    );
+    ImGui::Text("Logical Resolution: (%d, %d)",
+                static_cast<int>(window.logical_resolution.x),
+                static_cast<int>(window.logical_resolution.y));
 
-    ImGui::Text(
-        "Fullscreen: %s",
-        window.fullscreen ? "true" : "false"
-    );
+    ImGui::Text("Fullscreen: %s", window.fullscreen ? "true" : "false");
 
-    ImGui::Text(
-        "Borderless: %s",
-        window.borderless ? "true" : "false"
-    );
+    ImGui::Text("Borderless: %s", window.borderless ? "true" : "false");
 
-    ImGui::Text(
-        "Decorated: %s",
-        window.decorated ? "true" : "false"
-    );
+    ImGui::Text("Decorated: %s", window.decorated ? "true" : "false");
 
-    ImGui::Text(
-        "Resizable: %s",
-        window.resizable ? "true" : "false"
-    );
+    ImGui::Text("Resizable: %s", window.resizable ? "true" : "false");
 
-    ImGui::Text(
-        "VSync: %s",
-        window.vsync ? "true" : "false"
-    );
+    ImGui::Text("VSync: %s", window.vsync ? "true" : "false");
 
     if (window.infinite_fps)
         ImGui::Text("FPS Cap: Inf");
@@ -387,10 +318,7 @@ static void DrawWindowInfo(Scene* scene)
 
     ImGui::Text("FPS: %d", GetFPS());
 
-    ImGui::Text(
-        "Frame time: %.3f ms",
-        GetFrameTime() * 1000.0f
-    );
+    ImGui::Text("Frame time: %.3f ms", GetFrameTime() * 1000.0f);
 }
 
 #endif
@@ -399,7 +327,8 @@ static void DrawWindowInfo(Scene* scene)
 // Debugger GUI
 // ============================================================
 
-void DebuggerGUI::Draw(Scene* scene)
+void
+DebuggerGUI::Draw(Scene* scene)
 {
 #ifdef LAP_DEBUG
 
@@ -412,17 +341,11 @@ void DebuggerGUI::Draw(Scene* scene)
 
     // Main debugger window
 
-    ImGui::SetNextWindowSize(
-        ImVec2(300, 400),
-        ImGuiCond_FirstUseEver
-    );
+    ImGui::SetNextWindowSize(ImVec2(300, 400), ImGuiCond_FirstUseEver);
 
     if (ImGui::Begin("World Info"))
     {
-        ImGui::Text(
-            "Main scene: %s",
-            GET_FORMER_HASHED(scene->id).c_str()
-        );
+        ImGui::Text("Main scene: %s", GET_FORMER_HASHED(scene->id).c_str());
 
         // Window
 
@@ -433,9 +356,7 @@ void DebuggerGUI::Draw(Scene* scene)
 
         // Scenes
 
-        if (ImGui::CollapsingHeader(
-            "Scenes",
-            ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader("Scenes", ImGuiTreeNodeFlags_DefaultOpen))
         {
             for (auto* currentScene : world->scenes)
             {
@@ -445,7 +366,7 @@ void DebuggerGUI::Draw(Scene* scene)
                 ImGui::PushID(currentScene);
 
                 if (ImGui::Selectable(
-                    GET_FORMER_HASHED(currentScene->id).c_str()))
+                        GET_FORMER_HASHED(currentScene->id).c_str()))
                 {
                     OpenScene(currentScene);
                 }
@@ -475,15 +396,9 @@ void DebuggerGUI::Draw(Scene* scene)
 
     auto sceneExists = [&](Scene* target)
     {
-        return target &&
-            (
-                target == world->prefabs ||
-                std::find(
-                    world->scenes.begin(),
-                    world->scenes.end(),
-                    target
-                ) != world->scenes.end()
-            );
+        return target && (target == world->prefabs ||
+                          std::find(world->scenes.begin(), world->scenes.end(),
+                                    target) != world->scenes.end());
     };
 
     // Draw opened scene inspectors.

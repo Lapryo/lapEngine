@@ -9,13 +9,15 @@
 
 using namespace lapCore::ELEMENTS::Physics;
 
-static float CalculatePan(Vector2 direction)
+static float
+CalculatePan(Vector2 direction)
 {
     float angle = atan2f(direction.y, direction.x);
     return (cosf(angle) + 1.0f) * 0.5f;
 }
 
-void SoundSystem::Update(float deltaTime, registry& registry)
+void
+SoundSystem::Update(float deltaTime, registry& registry)
 {
     if (!IsAudioDeviceReady())
         return;
@@ -56,7 +58,8 @@ void SoundSystem::Update(float deltaTime, registry& registry)
         {
             if (sound.isMusic)
             {
-                auto* resource = scene->world->resources.music.TryGet(sound.audioID);
+                auto* resource =
+                    scene->world->resources.music.TryGet(sound.audioID);
 
                 if (!resource)
                     continue;
@@ -78,7 +81,8 @@ void SoundSystem::Update(float deltaTime, registry& registry)
             }
             else
             {
-                auto* resource = scene->world->resources.sounds.TryGet(sound.audioID);
+                auto* resource =
+                    scene->world->resources.sounds.TryGet(sound.audioID);
 
                 if (!resource)
                     continue;
@@ -160,14 +164,13 @@ void SoundSystem::Update(float deltaTime, registry& registry)
             if (!transform)
                 continue;
 
-            Vector2 direction = Vector2Subtract(
-                transform->position,
-                sound.target
-            );
+            Vector2 direction =
+                Vector2Subtract(transform->position, sound.target);
 
             float distance = Vector2Length(direction);
 
-            if (sound.cutoffDistance <= 0.0f || distance >= sound.cutoffDistance)
+            if (sound.cutoffDistance <= 0.0f ||
+                distance >= sound.cutoffDistance)
             {
                 volume = 0.0f;
             }
@@ -183,8 +186,10 @@ void SoundSystem::Update(float deltaTime, registry& registry)
 
         // SoundPoint playback fades in rather than starting at full volume.
         // Independently, sceneMix may be controlled by a transition system.
-        sound.fadeInElapsed = std::min(0.40f, sound.fadeInElapsed + std::max(0.f, deltaTime));
-        volume *= (sound.fadeInElapsed / 0.40f) * std::clamp(sound.sceneMix, 0.f, 1.f);
+        sound.fadeInElapsed =
+            std::min(0.40f, sound.fadeInElapsed + std::max(0.f, deltaTime));
+        volume *= (sound.fadeInElapsed / 0.40f) *
+                  std::clamp(sound.sceneMix, 0.f, 1.f);
 
         // ---------------------------------------------------------------------
         // Update volume and pan
@@ -192,10 +197,13 @@ void SoundSystem::Update(float deltaTime, registry& registry)
 
         // A sound's volume category is independent of its playback format.
         // In Auto mode, streamed Music uses the music bus and Sound uses SFX.
-        const bool musicVolume = sound.volumeCategory == AudioVolumeCategory::Music ||
-            (sound.volumeCategory == AudioVolumeCategory::Auto && sound.isMusic);
-        const float mixedVolume = musicVolume ? lapCore::AudioMixer::Music(volume) :
-                                                lapCore::AudioMixer::Sfx(volume);
+        const bool musicVolume =
+            sound.volumeCategory == AudioVolumeCategory::Music ||
+            (sound.volumeCategory == AudioVolumeCategory::Auto &&
+             sound.isMusic);
+        const float mixedVolume = musicVolume
+                                      ? lapCore::AudioMixer::Music(volume)
+                                      : lapCore::AudioMixer::Sfx(volume);
 
         if (sound.isMusic)
         {

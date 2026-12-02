@@ -4,11 +4,9 @@
 
 using namespace lapCore;
 
-bool InputSystem::HandleKeyboardInput(
-    Scene* scene,
-    ActionMap::InputEntry& entry,
-    int key
-)
+bool
+InputSystem::HandleKeyboardInput(Scene* scene, ActionMap::InputEntry& entry,
+                                 int key)
 {
     const bool down = IsKeyDown(key);
     entry.pressed = down;
@@ -18,17 +16,14 @@ bool InputSystem::HandleKeyboardInput(
 
     // Sustained: every frame while held.
     // Non-sustained: only the physical down transition.
-    const bool shouldFire =
-        entry.sustain || IsKeyPressed(key);
+    const bool shouldFire = entry.sustain || IsKeyPressed(key);
 
     if (!shouldFire)
         return true;
 
-    const auto consumedIt =
-        find(consumedKeys.begin(), consumedKeys.end(), key);
+    const auto consumedIt = find(consumedKeys.begin(), consumedKeys.end(), key);
 
-    const bool consumed =
-        consumedIt != consumedKeys.end();
+    const bool consumed = consumedIt != consumedKeys.end();
 
     if (consumed && !entry.shared)
         return true;
@@ -43,11 +38,9 @@ bool InputSystem::HandleKeyboardInput(
     return true;
 }
 
-bool InputSystem::HandleMouseInput(
-    Scene* scene,
-    ActionMap::InputEntry& entry,
-    int button
-)
+bool
+InputSystem::HandleMouseInput(Scene* scene, ActionMap::InputEntry& entry,
+                              int button)
 {
     const bool down = IsMouseButtonDown(button);
     entry.pressed = down;
@@ -57,18 +50,13 @@ bool InputSystem::HandleMouseInput(
 
     // Sustained: every frame while held.
     // Non-sustained: only the physical down transition.
-    const bool shouldFire =
-        entry.sustain || IsMouseButtonPressed(button);
+    const bool shouldFire = entry.sustain || IsMouseButtonPressed(button);
 
     if (!shouldFire)
         return true;
 
-    const bool consumed =
-        find(
-            consumedKeys.begin(),
-            consumedKeys.end(),
-            button
-        ) != consumedKeys.end();
+    const bool consumed = find(consumedKeys.begin(), consumedKeys.end(),
+                               button) != consumedKeys.end();
 
     if (consumed && !entry.shared)
         return true;
@@ -82,13 +70,10 @@ bool InputSystem::HandleMouseInput(
     return true;
 }
 
-bool InputSystem::HandleGamepadInput(
-    Scene* scene,
-    ActionMap::InputEntry& entry,
-    ActionMap::ControlType controlType,
-    int button,
-    int gamepad
-)
+bool
+InputSystem::HandleGamepadInput(Scene* scene, ActionMap::InputEntry& entry,
+                                ActionMap::ControlType controlType, int button,
+                                int gamepad)
 {
     bool down = false;
     bool freshlyPressed = false;
@@ -100,9 +85,7 @@ bool InputSystem::HandleGamepadInput(
     {
         value = GetGamepadAxisMovement(gamepad, button);
 
-        down =
-            value > entry.deadzone.upper ||
-            value < entry.deadzone.lower;
+        down = value > entry.deadzone.upper || value < entry.deadzone.lower;
 
         // An axis is freshly pressed when it transitions from
         // inside the deadzone to outside the deadzone.
@@ -110,7 +93,7 @@ bool InputSystem::HandleGamepadInput(
     }
     else
     {
-        
+
         down = IsGamepadButtonDown(gamepad, button);
         freshlyPressed = IsGamepadButtonPressed(gamepad, button);
         value = down ? 1.0f : 0.0f;
@@ -143,18 +126,13 @@ bool InputSystem::HandleGamepadInput(
 
     cout << "recieved input\n";
 
-    const bool shouldFire =
-        entry.sustain || freshlyPressed;
+    const bool shouldFire = entry.sustain || freshlyPressed;
 
     if (!shouldFire)
         return true;
 
-    const bool consumed =
-        find(
-            consumedKeys.begin(),
-            consumedKeys.end(),
-            button
-        ) != consumedKeys.end();
+    const bool consumed = find(consumedKeys.begin(), consumedKeys.end(),
+                               button) != consumedKeys.end();
 
     if (consumed && !entry.shared)
         return true;
@@ -167,35 +145,38 @@ bool InputSystem::HandleGamepadInput(
     return true;
 }
 
-void InputSystem::Update(float deltaTime, registry &registry)
+void
+InputSystem::Update(float deltaTime, registry& registry)
 {
     consumedKeys.clear();
 
-    for (auto &inputPair : scene->world->currentActionMap->actions)
+    for (auto& inputPair : scene->world->currentActionMap->actions)
     {
         switch (inputPair.second.key.inputType)
         {
-            case ActionMap::InputType::KEYBOARD:
-            {
-                for (int key : inputPair.second.key.codes)
-                    if (HandleKeyboardInput(scene, inputPair.second, key))
-                        break;
-                break;
-            }
-            case ActionMap::InputType::MOUSE:
-            {
-                for (int key : inputPair.second.key.codes)
-                    if (HandleMouseInput(scene, inputPair.second, key))
-                        break;
-                break;
-            }
-            case ActionMap::InputType::GAMEPAD:
-            {
-                for (int key : inputPair.second.key.codes)
-                    if (HandleGamepadInput(scene, inputPair.second, inputPair.second.key.controlType, key, 0))
-                        break;
-                break;
-            }
+        case ActionMap::InputType::KEYBOARD:
+        {
+            for (int key : inputPair.second.key.codes)
+                if (HandleKeyboardInput(scene, inputPair.second, key))
+                    break;
+            break;
+        }
+        case ActionMap::InputType::MOUSE:
+        {
+            for (int key : inputPair.second.key.codes)
+                if (HandleMouseInput(scene, inputPair.second, key))
+                    break;
+            break;
+        }
+        case ActionMap::InputType::GAMEPAD:
+        {
+            for (int key : inputPair.second.key.codes)
+                if (HandleGamepadInput(scene, inputPair.second,
+                                       inputPair.second.key.controlType, key,
+                                       0))
+                    break;
+            break;
+        }
         }
     }
 }

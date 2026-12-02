@@ -13,7 +13,8 @@ namespace lapCore
     using json = nlohmann::json;
 
     inline bool defaultStructsRegistered = false;
-    bool RegisterDefaultStructs();
+    bool
+    RegisterDefaultStructs();
 
     struct ProjectAssetData
     {
@@ -33,44 +34,53 @@ namespace lapCore
     {
         virtual ~IProjectElementData() = default;
 
-        virtual id_type GetTypeID() const = 0;
-        virtual string GetTypeName() const = 0;
+        virtual id_type
+        GetTypeID() const = 0;
+        virtual string
+        GetTypeName() const = 0;
 
-        virtual void* GetRawData() = 0;
-        virtual const void* GetRawData() const = 0;
+        virtual void*
+        GetRawData() = 0;
+        virtual const void*
+        GetRawData() const = 0;
 
-        virtual unique_ptr<IProjectElementData> Clone() const = 0;
+        virtual unique_ptr<IProjectElementData>
+        Clone() const = 0;
 
         json sourceJson;
     };
 
-    template <typename T>
-    struct ProjectElementData : IProjectElementData
+    template <typename T> struct ProjectElementData : IProjectElementData
     {
         string type;
         T data;
 
-        id_type GetTypeID() const override
+        id_type
+        GetTypeID() const override
         {
             return type_hash<T>::value();
         }
 
-        string GetTypeName() const override
+        string
+        GetTypeName() const override
         {
             return type;
         }
 
-        void* GetRawData() override
+        void*
+        GetRawData() override
         {
             return &data;
         }
 
-        const void* GetRawData() const override
+        const void*
+        GetRawData() const override
         {
             return &data;
         }
 
-        unique_ptr<IProjectElementData> Clone() const override
+        unique_ptr<IProjectElementData>
+        Clone() const override
         {
             return make_unique<ProjectElementData<T>>(*this);
         }
@@ -87,10 +97,12 @@ namespace lapCore
         ProjectObjectData() = default;
 
         ProjectObjectData(const ProjectObjectData& other);
-        ProjectObjectData& operator=(const ProjectObjectData& other);
+        ProjectObjectData&
+        operator=(const ProjectObjectData& other);
 
         ProjectObjectData(ProjectObjectData&&) = default;
-        ProjectObjectData& operator=(ProjectObjectData&&) = default;
+        ProjectObjectData&
+        operator=(ProjectObjectData&&) = default;
     };
 
     struct ProjectInstancedPrefabData
@@ -116,11 +128,12 @@ namespace lapCore
     {
         string name, version;
         filesystem::path path;
-        
+
         vector<ProjectAssetData> assets;
         vector<ProjectSceneData> scenes;
         vector<ProjectObjectData> prefabs;
     };
 
-    Project LoadProject(const filesystem::path& path);
-}
+    Project
+    LoadProject(const filesystem::path& path);
+} // namespace lapCore

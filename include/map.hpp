@@ -14,19 +14,24 @@ namespace lapCore
 
     using Object = entity;
 
-    struct Tileset {
+    struct Tileset
+    {
         id_type textureID = 0;
         unsigned int columns = 0, count = 0;
         map<unsigned int, string> types = {};
 
-        void LoadFromTSJ(const string& filePath);
-        void Unload();
+        void
+        LoadFromTSJ(const string& filePath);
+        void
+        Unload();
     };
 
-    struct Map {
+    struct Map
+    {
         using TileProperties = map<string, string>;
 
-        struct Tile {
+        struct Tile
+        {
             unsigned int tileset = 0, id = 0;
             Rectangle rect = {0, 0, 0, 0};
             bool flipX = false, flipY = false, flipD = false, isObject = false;
@@ -34,7 +39,8 @@ namespace lapCore
             float opacity = 1.f;
         };
 
-        struct TilesetInfo {
+        struct TilesetInfo
+        {
             unsigned int firstGID = 0, count = 0;
             id_type id = 0;
             map<unsigned int, string> types;
@@ -62,7 +68,7 @@ namespace lapCore
         };
 
         Vector2 size = {0, 0}, tileSize = {0, 0};
-        
+
         using TileLayer = pair<string, vector<Tile>>;
         map<unsigned int, TileLayer> layers;
 
@@ -72,9 +78,12 @@ namespace lapCore
         //.        LAYER ID      OBJECT ID
         map<unsigned int, id_type> objects;
 
-        void LoadFromTMJ(ResourceManager* resources, const string& filePath);
-        vector<MapObjectData> LoadObjects(Scene* scene);
-        
-        void Unload();
+        void
+        LoadFromTMJ(ResourceManager* resources, const string& filePath);
+        vector<MapObjectData>
+        LoadObjects(Scene* scene);
+
+        void
+        Unload();
     };
-}
+} // namespace lapCore

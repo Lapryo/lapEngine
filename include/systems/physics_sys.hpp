@@ -9,10 +9,7 @@ class PhysicsSystem : public System
 {
 public:
     ~PhysicsSystem();
-    PhysicsSystem(
-        Scene *scene, 
-        unsigned int order
-    ) : System(order, scene) 
+    PhysicsSystem(Scene* scene, unsigned int order) : System(order, scene)
     {
         // Create the physics world
         b2WorldDef worldDef = b2DefaultWorldDef();
@@ -21,17 +18,13 @@ public:
         RegisterBodies();
     }
 
-    void Update(
-        float deltaTime, 
-        registry &reg
-    ) override;
+    void
+    Update(float deltaTime, registry& reg) override;
 
-    void RegisterBodies();
-    b2BodyId Create2DBody(
-        b2BodyDef bodyDef, 
-        b2ShapeDef shapeDef, 
-        b2Polygon polygon
-    );
+    void
+    RegisterBodies();
+    b2BodyId
+    Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon);
 
     b2WorldId worldID;
     unordered_map<Object, b2BodyId> bodyMap;
@@ -39,6 +32,9 @@ public:
     // Each retained scene advances its own physics timeline.
     float accumulator = 0.f;
 
-    string GetName() const override 
-    { return "physics"; }
+    string
+    GetName() const override
+    {
+        return "physics";
+    }
 };

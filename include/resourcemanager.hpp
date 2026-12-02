@@ -23,11 +23,11 @@ namespace lapCore
     {
     public:
         virtual ~IAssetStorage() = default;
-        virtual void UnloadAll() = 0;
+        virtual void
+        UnloadAll() = 0;
     };
 
-    template <typename T>
-    struct AssetData
+    template <typename T> struct AssetData
     {
         AssetData();
         AssetData(T a, string p) : asset(a), path(p) {}
@@ -36,23 +36,20 @@ namespace lapCore
         string path;
     };
 
-    template <typename T>
-    class AssetStorage : public IAssetStorage
+    template <typename T> class AssetStorage : public IAssetStorage
     {
     public:
         using Deleter = function<void(T&)>;
 
-        AssetStorage(Deleter deleter = nullptr)
-            : deleter(deleter)
-        {
-        }
+        AssetStorage(Deleter deleter = nullptr) : deleter(deleter) {}
 
         ~AssetStorage()
         {
             UnloadAll();
         }
 
-        id_type Load(hashed_string name, AssetData<T> asset)
+        id_type
+        Load(hashed_string name, AssetData<T> asset)
         {
             id_type id = name.value();
 
@@ -71,7 +68,8 @@ namespace lapCore
             return id;
         }
 
-        string GetName(id_type id) const
+        string
+        GetName(id_type id) const
         {
             auto it = reverseLookup.find(id);
             if (it != reverseLookup.end())
@@ -79,7 +77,8 @@ namespace lapCore
             return "";
         }
 
-        void Unload(id_type id)
+        void
+        Unload(id_type id)
         {
             auto assetIt = assets.find(id);
             if (assetIt == assets.end())
@@ -95,7 +94,8 @@ namespace lapCore
             assets.erase(assetIt);
         }
 
-        void UnloadAll() override
+        void
+        UnloadAll() override
         {
             for (auto& [id, asset] : assets)
             {
@@ -107,7 +107,8 @@ namespace lapCore
             reverseLookup.clear();
         }
 
-        AssetData<T>* TryGet(id_type id)
+        AssetData<T>*
+        TryGet(id_type id)
         {
             auto it = assets.find(id);
             if (it == assets.end())
@@ -116,7 +117,8 @@ namespace lapCore
             return &it->second;
         }
 
-        const AssetData<T>* TryGet(id_type id) const
+        const AssetData<T>*
+        TryGet(id_type id) const
         {
             auto it = assets.find(id);
             if (it == assets.end())
@@ -125,14 +127,16 @@ namespace lapCore
             return &it->second;
         }
 
-        AssetData<T>& Get(id_type id)
+        AssetData<T>&
+        Get(id_type id)
         {
             AssetData<T>* asset = TryGet(id);
             assert(asset && "Asset not found");
             return *asset;
         }
 
-        const AssetData<T>& Get(id_type id) const
+        const AssetData<T>&
+        Get(id_type id) const
         {
             const AssetData<T>* asset = TryGet(id);
             assert(asset && "Asset not found");
@@ -140,41 +144,50 @@ namespace lapCore
         }
 
         /**
-         * @brief Attempts to find the data of a given id and returns its asset value of type T
+         * @brief Attempts to find the data of a given id and returns its asset
+         * value of type T
          * @return The asset value of AssetData<T>
          */
-        T* GetAsset(id_type id)
+        T*
+        GetAsset(id_type id)
         {
             auto assetData = TryGet(id);
-            if (!assetData) return nullptr;
+            if (!assetData)
+                return nullptr;
 
             return &assetData->asset;
         }
 
         /**
-        * @brief Attempts to find the data of a given id and returns its path value
-        * @param id The hash ID of the asset data's name, id_type
-        * @return The path string of AssetData<T>
-        */
-        string GetPath(id_type id)
+         * @brief Attempts to find the data of a given id and returns its path
+         * value
+         * @param id The hash ID of the asset data's name, id_type
+         * @return The path string of AssetData<T>
+         */
+        string
+        GetPath(id_type id)
         {
             auto assetData = TryGet(id);
-            if (!assetData) return "";
+            if (!assetData)
+                return "";
 
             return assetData->path;
         }
 
-        bool Has(id_type id) const
+        bool
+        Has(id_type id) const
         {
             return assets.find(id) != assets.end();
         }
 
-        unordered_map<id_type, AssetData<T>>& GetAssets()
+        unordered_map<id_type, AssetData<T>>&
+        GetAssets()
         {
             return assets;
         }
 
-        const unordered_map<id_type, AssetData<T>>& GetAssets() const
+        const unordered_map<id_type, AssetData<T>>&
+        GetAssets() const
         {
             return assets;
         }
@@ -191,80 +204,40 @@ namespace lapCore
         ResourceManager() = default;
 
         ResourceManager(const ResourceManager&) = delete;
-        ResourceManager& operator=(const ResourceManager&) = delete;
+        ResourceManager&
+        operator=(const ResourceManager&) = delete;
 
         ResourceManager(ResourceManager&&) = delete;
-        ResourceManager& operator=(ResourceManager&&) = delete;
+        ResourceManager&
+        operator=(ResourceManager&&) = delete;
 
-        AssetStorage<Texture2D> textures{
-            [](Texture2D& texture)
-            {
-                UnloadTexture(texture);
-            }
-        };
+        AssetStorage<Texture2D> textures{[](Texture2D& texture)
+                                         { UnloadTexture(texture); }};
 
-        AssetStorage<Shader> shaders{
-            [](Shader& shader)
-            {
-                UnloadShader(shader);
-            }
-        };
+        AssetStorage<Shader> shaders{[](Shader& shader)
+                                     { UnloadShader(shader); }};
 
-        AssetStorage<Music> music{
-            [](Music& music)
-            {
-                UnloadMusicStream(music);
-            }
-        };
+        AssetStorage<Music> music{[](Music& music)
+                                  { UnloadMusicStream(music); }};
 
-        AssetStorage<Sound> sounds{
-            [](Sound& sound)
-            {
-                UnloadSound(sound);
-            }
-        };
+        AssetStorage<Sound> sounds{[](Sound& sound) { UnloadSound(sound); }};
 
-        AssetStorage<Model> models{
-            [](Model& model)
-            {
-                UnloadModel(model);
-            }
-        };
+        AssetStorage<Model> models{[](Model& model) { UnloadModel(model); }};
 
-        AssetStorage<Font> fonts{
-            [](Font& font)
-            {
-                UnloadFont(font);
-            }
-        };
+        AssetStorage<Font> fonts{[](Font& font) { UnloadFont(font); }};
 
-        AssetStorage<Image> images{
-            [](Image& image)
-            {
-                UnloadImage(image);
-            }
-        };
+        AssetStorage<Image> images{[](Image& image) { UnloadImage(image); }};
 
-        AssetStorage<Map> maps{
-            [](Map& map)
-            {
-                map.Unload();
-            }
-        };
+        AssetStorage<Map> maps{[](Map& map) { map.Unload(); }};
 
-        AssetStorage<Tileset> tilesets{
-            [](Tileset& tileset)
-            {
-                tileset.Unload();
-            }
-        };
+        AssetStorage<Tileset> tilesets{[](Tileset& tileset)
+                                       { tileset.Unload(); }};
 
         unordered_map<id_type, unique_ptr<IAssetStorage>> others;
 
         template <typename T>
-        AssetStorage<T>* AddStorageToOthers(
-            id_type id,
-            function<void(T&)> deleter)
+        AssetStorage<T>*
+        AddStorageToOthers(id_type id, function<void(T&)> deleter)
         {
             if (others.contains(id))
                 return nullptr;
@@ -279,7 +252,8 @@ namespace lapCore
         }
 
         template <typename T>
-        AssetStorage<T>* GetStorageFromOthers(id_type id)
+        AssetStorage<T>*
+        GetStorageFromOthers(id_type id)
         {
             auto it = others.find(id);
             if (it == others.end())
@@ -290,7 +264,8 @@ namespace lapCore
             return storagePtr;
         }
 
-        void ClearAll()
+        void
+        ClearAll()
         {
             textures.UnloadAll();
             shaders.UnloadAll();
@@ -310,4 +285,4 @@ namespace lapCore
             others.clear();
         }
     };
-}
+} // namespace lapCore

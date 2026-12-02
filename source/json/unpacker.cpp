@@ -7,35 +7,40 @@ namespace lapCore
 
     const char* REPLACEMENT_KEYWORD = "file@";
 
-    bool jsonContains(const json &j, const string &key, bool allowNull)
+    bool
+    jsonContains(const json& j, const string& key, bool allowNull)
     {
         if (allowNull)
             return j.contains(key);
         return j.contains(key) && !j[key].is_null();
     }
 
-    bool jsonContainsArray(const json &j, const string &key, bool allowEmpty)
+    bool
+    jsonContainsArray(const json& j, const string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_array();
         return jsonContainsArray(j, key, false) && !j[key].empty();
     }
 
-    bool jsonContainsObject(const json &j, const string &key, bool allowEmpty)
+    bool
+    jsonContainsObject(const json& j, const string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_object();
         return jsonContainsObject(j, key, true) && !j[key].empty();
     }
 
-    bool jsonContainsString(const json &j, const string &key, bool allowEmpty)
+    bool
+    jsonContainsString(const json& j, const string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_string();
         return jsonContainsString(j, key, true) && !j[key].empty();
     }
 
-    json UnpackFile(const filesystem::path& path)
+    json
+    UnpackFile(const filesystem::path& path)
     {
         filesystem::path resolvedPath = path;
 
@@ -51,11 +56,9 @@ namespace lapCore
 
         if (!file.is_open())
         {
-            dbgln(
-                "UnpackFile: Failed to read JSON file: " +
-                resolvedPath.string(),
-                EUTIL::Other::LogType::ERROR
-            );
+            dbgln("UnpackFile: Failed to read JSON file: " +
+                      resolvedPath.string(),
+                  EUTIL::Other::LogType::ERROR);
 
             return nullptr;
         }
@@ -63,30 +66,35 @@ namespace lapCore
         return json::parse(file);
     }
 
-    bool wantsReplacement(const json &j)
+    bool
+    wantsReplacement(const json& j)
     {
         if (j.is_string())
         {
-            if (j.get<string>().substr(0, strlen(REPLACEMENT_KEYWORD)) == REPLACEMENT_KEYWORD)
+            if (j.get<string>().substr(0, strlen(REPLACEMENT_KEYWORD)) ==
+                REPLACEMENT_KEYWORD)
                 return true;
         }
 
         return false;
     }
 
-    string GetReplacementValue(const json &j, const string &key)
+    string
+    GetReplacementValue(const json& j, const string& key)
     {
         // Get the characters after the replacement keyword
         return j[key].get<string>().substr(strlen(REPLACEMENT_KEYWORD));
     }
 
-    string GetReplacementValue(const json &j)
+    string
+    GetReplacementValue(const json& j)
     {
         // Get the characters after the replacement keyword
         return j.get<string>().substr(strlen(REPLACEMENT_KEYWORD));
     }
 
-    json ReplaceWithFile(json &j, const filesystem::path &filePath)
+    json
+    ReplaceWithFile(json& j, const filesystem::path& filePath)
     {
         if (wantsReplacement(j))
         {
@@ -100,7 +108,9 @@ namespace lapCore
         return json();
     }
 
-    json ReplaceKeyValueWithFile(json &j, const string &key, const filesystem::path &filePath)
+    json
+    ReplaceKeyValueWithFile(json& j, const string& key,
+                            const filesystem::path& filePath)
     {
         if (jsonContains(j, key) && wantsReplacement(j[key]))
         {
@@ -118,9 +128,10 @@ namespace lapCore
         return json();
     }
 
-    json ReplaceElementsWithFiles(json &jsonArray, const filesystem::path &filePath)
+    json
+    ReplaceElementsWithFiles(json& jsonArray, const filesystem::path& filePath)
     {
-        for (auto &element : jsonArray)
+        for (auto& element : jsonArray)
         {
             if (wantsReplacement(element))
             {
@@ -131,4 +142,4 @@ namespace lapCore
         return jsonArray;
     }
 
-}
+} // namespace lapCore

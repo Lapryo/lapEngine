@@ -13,7 +13,8 @@ using namespace std;
 
 namespace lapCore
 {
-    Project LoadProject(const filesystem::path& path)
+    Project
+    LoadProject(const filesystem::path& path)
     {
         // First we must register the default structs
         if (!defaultStructsRegistered)
@@ -23,7 +24,8 @@ namespace lapCore
         json projectJson = UnpackMultidirectoryProject(path);
         if (projectJson.is_null())
         {
-            throw runtime_error("[ERROR] Project JSON returned null when loading project");
+            throw runtime_error(
+                "[ERROR] Project JSON returned null when loading project");
         }
 
         projectJson.dump(4);
@@ -32,7 +34,8 @@ namespace lapCore
         return MakeProject(projectJson);
     }
 
-    bool RegisterDefaultStructs()
+    bool
+    RegisterDefaultStructs()
     {
         RegisterElements();
         RegisterEUTIL();
@@ -42,17 +45,18 @@ namespace lapCore
         return true;
     }
 
-    ProjectObjectData::ProjectObjectData(const ProjectObjectData &other)
+    ProjectObjectData::ProjectObjectData(const ProjectObjectData& other)
         : name(other.name), parent(other.parent), index(other.index)
     {
         elements.reserve(other.elements.size());
-        for (const auto &element : other.elements)
+        for (const auto& element : other.elements)
         {
             elements.push_back(element ? element->Clone() : nullptr);
         }
     }
 
-    ProjectObjectData& ProjectObjectData::operator=(const ProjectObjectData& other)
+    ProjectObjectData&
+    ProjectObjectData::operator=(const ProjectObjectData& other)
     {
         if (this == &other)
             return *this;
@@ -69,4 +73,4 @@ namespace lapCore
         elements = std::move(clonedElements);
         return *this;
     }
-}
+} // namespace lapCore

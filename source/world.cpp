@@ -18,24 +18,29 @@ using namespace lapCore;
 
 namespace
 {
-    // Retained scenes keep their SoundPoints (and raylib playback handles) alive.
-    // An inactive scene no longer updates, so its SoundSystem cannot stop or
-    // pause playback on its own. Do it at the World scene-switch boundary.
-    // Keep the initialized/playing state intact so returning to the scene
-    // can resume its audio without recreating audio resources.
-    void PauseSceneAudio(Scene* scene, bool paused)
+    // Retained scenes keep their SoundPoints (and raylib playback handles)
+    // alive. An inactive scene no longer updates, so its SoundSystem cannot
+    // stop or pause playback on its own. Do it at the World scene-switch
+    // boundary. Keep the initialized/playing state intact so returning to the
+    // scene can resume its audio without recreating audio resources.
+    void
+    PauseSceneAudio(Scene* scene, bool paused)
     {
-        if (!scene || !IsAudioDeviceReady()) return;
+        if (!scene || !IsAudioDeviceReady())
+            return;
 
         auto sounds = scene->objects.view<ELEMENTS::Physics::SoundPoint>();
         for (auto [entity, sound] : sounds.each())
         {
-            if (!sound.initialized || !sound.playing) continue;
+            if (!sound.initialized || !sound.playing)
+                continue;
 
             if (sound.isMusic)
             {
-                if (!IsMusicValid(sound.musicPlayback)) continue;
-                if (paused) PauseMusicStream(sound.musicPlayback);
+                if (!IsMusicValid(sound.musicPlayback))
+                    continue;
+                if (paused)
+                    PauseMusicStream(sound.musicPlayback);
                 else
                 {
                     sound.fadeInElapsed = 0.f;
@@ -46,9 +51,12 @@ namespace
             }
             else
             {
-                // Non-streaming sounds are paused independently of their volume category.
-                if (!IsSoundValid(sound.soundPlayback)) continue;
-                if (paused) PauseSound(sound.soundPlayback);
+                // Non-streaming sounds are paused independently of their volume
+                // category.
+                if (!IsSoundValid(sound.soundPlayback))
+                    continue;
+                if (paused)
+                    PauseSound(sound.soundPlayback);
                 else
                 {
                     sound.fadeInElapsed = 0.f;
@@ -59,7 +67,7 @@ namespace
             }
         }
     }
-}
+} // namespace
 
 World::~World()
 {
@@ -68,9 +76,11 @@ World::~World()
     prefabs = nullptr;
 }
 
-void World::ClearScenes()
+void
+World::ClearScenes()
 {
-    // A scene only belongs to the World once. Never separately delete mainScene.
+    // A scene only belongs to the World once. Never separately delete
+    // mainScene.
     mainScene = nullptr;
     pendingScene = nullptr;
     switchingScene = false;
@@ -80,7 +90,8 @@ void World::ClearScenes()
     scenes.clear();
 }
 
-Scene* World::AddScene(Scene* scene)
+Scene*
+World::AddScene(Scene* scene)
 {
     if (!scene || scene->world != this)
         return nullptr;
@@ -100,11 +111,14 @@ Scene* World::AddScene(Scene* scene)
     return scene;
 }
 
-void World::SetScene(Scene* scene)
+void
+World::SetScene(Scene* scene)
 {
-    if (!scene || std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
+    if (!scene ||
+        std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
     {
-        dbgln("Scene switch rejected: target is not owned by World.", LogType::ERROR);
+        dbgln("Scene switch rejected: target is not owned by World.",
+              LogType::ERROR);
         switchingScene = false;
         pendingScene = nullptr;
         preloadSceneCallback = nullptr;
@@ -129,7 +143,8 @@ void World::SetScene(Scene* scene)
         callback();
 }
 
-void World::LoadScenes(id_type mainID)
+void
+World::LoadScenes(id_type mainID)
 {
     ClearScenes();
 
@@ -149,7 +164,8 @@ void World::LoadScenes(id_type mainID)
         dbgln("Requested initial scene was not found.", LogType::WARNING);
 }
 
-Scene* World::GetScene(id_type sceneID)
+Scene*
+World::GetScene(id_type sceneID)
 {
     for (Scene* scene : scenes)
         if (scene && scene->id == sceneID)
@@ -157,11 +173,14 @@ Scene* World::GetScene(id_type sceneID)
     return nullptr;
 }
 
-void World::SwitchScene(Scene* scene, function<void()> preloadCallback)
+void
+World::SwitchScene(Scene* scene, function<void()> preloadCallback)
 {
-    if (!scene || std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
+    if (!scene ||
+        std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
     {
-        dbgln("Scene switch rejected: unknown scene pointer.", LogType::WARNING);
+        dbgln("Scene switch rejected: unknown scene pointer.",
+              LogType::WARNING);
         return;
     }
 
@@ -171,19 +190,22 @@ void World::SwitchScene(Scene* scene, function<void()> preloadCallback)
     preloadSceneCallback = std::move(preloadCallback);
 }
 
-void World::SwitchScene(id_type sceneID, function<void()> preloadCallback)
+void
+World::SwitchScene(id_type sceneID, function<void()> preloadCallback)
 {
     SwitchScene(GetScene(sceneID), std::move(preloadCallback));
 }
 
-void World::SwitchScene(const ProjectSceneData& scene_data,
-                        function<void()> preloadCallback)
+void
+World::SwitchScene(const ProjectSceneData& scene_data,
+                   function<void()> preloadCallback)
 {
     const id_type targetID = HASH_ID(scene_data.name.c_str());
     Scene* target = GetScene(targetID);
     if (!target)
     {
-        // Support a scene authored at runtime, without reloading existing scenes.
+        // Support a scene authored at runtime, without reloading existing
+        // scenes.
         target = new Scene(this, scene_data);
         if (!AddScene(target))
         {
@@ -194,7 +216,8 @@ void World::SwitchScene(const ProjectSceneData& scene_data,
     SwitchScene(target, std::move(preloadCallback));
 }
 
-WindowProperties LoadWindowProperties(const nlohmann::json_abi_v3_12_0::json &windowJson)
+WindowProperties
+LoadWindowProperties(const nlohmann::json_abi_v3_12_0::json& windowJson)
 {
     WindowProperties window_properties;
 
@@ -202,14 +225,17 @@ WindowProperties LoadWindowProperties(const nlohmann::json_abi_v3_12_0::json &wi
         window_properties.title = windowJson["title"];
 
     if (windowJson.contains("resolution"))
-        window_properties.resolution = {windowJson["resolution"].at(0), windowJson["resolution"].at(1)};
-    
+        window_properties.resolution = {windowJson["resolution"].at(0),
+                                        windowJson["resolution"].at(1)};
+
     if (windowJson.contains("logical-resolution"))
-        window_properties.logical_resolution = {windowJson["logical-resolution"].at(0), windowJson["logical-resolution"].at(1)};
+        window_properties.logical_resolution = {
+            windowJson["logical-resolution"].at(0),
+            windowJson["logical-resolution"].at(1)};
 
     if (windowJson.contains("fullscreen"))
         window_properties.fullscreen = windowJson["fullscreen"];
-    
+
     if (windowJson.contains("borderless"))
         window_properties.borderless = windowJson["borderless"];
 
@@ -217,7 +243,7 @@ WindowProperties LoadWindowProperties(const nlohmann::json_abi_v3_12_0::json &wi
         window_properties.decorated = windowJson["decorated"];
 
     if (windowJson.contains("resizable"))
-        window_properties.resizable= windowJson["resizable"];
+        window_properties.resizable = windowJson["resizable"];
 
     if (windowJson.contains("vsync"))
         window_properties.vsync = windowJson["vsync"];
@@ -231,11 +257,13 @@ WindowProperties LoadWindowProperties(const nlohmann::json_abi_v3_12_0::json &wi
     return window_properties;
 }
 
-void lapCore::World::LoadAssets()
+void
+lapCore::World::LoadAssets()
 {
     for (const auto& asset : project.assets)
     {
-        string assetPath = string(GetApplicationDirectory()) + asset.path.string();
+        string assetPath =
+            string(GetApplicationDirectory()) + asset.path.string();
         auto name = HASH(asset.name.c_str());
 
         if (asset.type == "texture")
@@ -246,7 +274,8 @@ void lapCore::World::LoadAssets()
             {
                 if (data.first == "gen-mipmaps")
                 {
-                    if (data.second == "true") GenTextureMipmaps(&texture);
+                    if (data.second == "true")
+                        GenTextureMipmaps(&texture);
                 }
                 else if (data.first == "filter")
                 {
@@ -257,11 +286,14 @@ void lapCore::World::LoadAssets()
                     else if (data.second == "trilinear")
                         SetTextureFilter(texture, TEXTURE_FILTER_TRILINEAR);
                     else if (data.second == "anisotropic-4x")
-                        SetTextureFilter(texture, TEXTURE_FILTER_ANISOTROPIC_4X);
+                        SetTextureFilter(texture,
+                                         TEXTURE_FILTER_ANISOTROPIC_4X);
                     else if (data.second == "anisotropic-8x")
-                        SetTextureFilter(texture, TEXTURE_FILTER_ANISOTROPIC_8X);
+                        SetTextureFilter(texture,
+                                         TEXTURE_FILTER_ANISOTROPIC_8X);
                     else if (data.second == "anisotropic-16x")
-                        SetTextureFilter(texture, TEXTURE_FILTER_ANISOTROPIC_16X);
+                        SetTextureFilter(texture,
+                                         TEXTURE_FILTER_ANISOTROPIC_16X);
                 }
                 else if (data.first == "wrap")
                 {
@@ -279,7 +311,11 @@ void lapCore::World::LoadAssets()
             resources.textures.Load(name, {texture, assetPath});
         }
         else if (asset.type == "shader")
-            resources.shaders.Load(HASH(asset.name.c_str()), {LoadShader(string(assetPath + ".vs").c_str(), string(assetPath + ".fs").c_str()), assetPath});
+            resources.shaders.Load(
+                HASH(asset.name.c_str()),
+                {LoadShader(string(assetPath + ".vs").c_str(),
+                            string(assetPath + ".fs").c_str()),
+                 assetPath});
         else if (asset.type == "music")
         {
             auto music = LoadMusicStream(assetPath.c_str());
@@ -287,7 +323,8 @@ void lapCore::World::LoadAssets()
             for (const auto& data : asset.data)
             {
                 if (data.first == "looped")
-                    data.second == "true" ? music.looping = true : music.looping = false;
+                    data.second == "true" ? music.looping = true
+                                          : music.looping = false;
                 else if (data.first == "volume")
                     SetMusicVolume(music, stof(data.second));
                 else if (data.first == "pan")
@@ -324,10 +361,7 @@ void lapCore::World::LoadAssets()
             auto font = LoadFont(assetPath.c_str());
             if (!IsFontValid(font))
             {
-                dbgln(
-                    "Failed to load font: " + assetPath,
-                    LogType::ERROR
-                );
+                dbgln("Failed to load font: " + assetPath, LogType::ERROR);
 
                 continue;
             }
@@ -337,12 +371,13 @@ void lapCore::World::LoadAssets()
         else if (asset.type == "image")
         {
             auto image = LoadImage(assetPath.c_str());
-            
+
             for (const auto& data : asset.data)
             {
                 if (data.first == "premultiply")
                 {
-                    if (data.second == "true") ImageAlphaPremultiply(&image); 
+                    if (data.second == "true")
+                        ImageAlphaPremultiply(&image);
                 }
                 else if (data.first == "blur")
                     ImageBlurGaussian(&image, stof(data.second));
@@ -367,11 +402,13 @@ void lapCore::World::LoadAssets()
                     ImageColorContrast(&image, stof(data.second));
                 else if (data.first == "grayscale")
                 {
-                    if (data.second == "true") ImageColorGrayscale(&image);
+                    if (data.second == "true")
+                        ImageColorGrayscale(&image);
                 }
                 else if (data.first == "invert")
                 {
-                    if (data.second == "true") ImageColorInvert(&image);
+                    if (data.second == "true")
+                        ImageColorInvert(&image);
                 }
                 else if (data.first == "tint")
                 {
@@ -467,15 +504,18 @@ void lapCore::World::LoadAssets()
                     ImageAlphaCrop(&image, stof(data.second));
                 else if (data.first == "flip-horizontal")
                 {
-                    if (data.second == "true") ImageFlipHorizontal(&image);
+                    if (data.second == "true")
+                        ImageFlipHorizontal(&image);
                 }
                 else if (data.first == "flip-vertical")
                 {
-                    if (data.second == "true") ImageFlipVertical(&image);
+                    if (data.second == "true")
+                        ImageFlipVertical(&image);
                 }
                 else if (data.first == "compute-mipmaps")
                 {
-                    if (data.second == "true") ImageMipmaps(&image);
+                    if (data.second == "true")
+                        ImageMipmaps(&image);
                 }
                 else if (data.first == "resize")
                 {
@@ -503,11 +543,13 @@ void lapCore::World::LoadAssets()
                     ImageRotate(&image, stoi(data.second));
                 else if (data.first == "rotate-cw")
                 {
-                    if (data.second == "true") ImageRotateCW(&image);
+                    if (data.second == "true")
+                        ImageRotateCW(&image);
                 }
                 else if (data.first == "rotate-ccw")
                 {
-                    if (data.second == "true") ImageRotateCCW(&image);
+                    if (data.second == "true")
+                        ImageRotateCCW(&image);
                 }
             }
 
@@ -528,7 +570,9 @@ void lapCore::World::LoadAssets()
                     }
                     else if (data.second == "lapmap")
                     {
-                        dbgln("Loading lapmap format is not yet implemented! Map is empty.", LogType::WARNING);
+                        dbgln("Loading lapmap format is not yet implemented! "
+                              "Map is empty.",
+                              LogType::WARNING);
                     }
                 }
             }
@@ -543,16 +587,20 @@ void lapCore::World::LoadAssets()
             resources.tilesets.Load(name, {tileset, assetPath});
         }
         else
-            dbgln("Unknown asset type: " + asset.type + " for asset: " + asset.name, LogType::WARNING);
+            dbgln("Unknown asset type: " + asset.type +
+                      " for asset: " + asset.name,
+                  LogType::WARNING);
     }
 }
 
-void World::LoadSettings(const string &settingsFilePath)
+void
+World::LoadSettings(const string& settingsFilePath)
 {
     string fileStr = ReadFileToString(settingsFilePath);
     if (fileStr == "")
     {
-        dbgln("Could not get settings file, loading default for window.", LogType::NOTICE);
+        dbgln("Could not get settings file, loading default for window.",
+              LogType::NOTICE);
         window = WindowProperties();
         return;
     }
@@ -561,22 +609,25 @@ void World::LoadSettings(const string &settingsFilePath)
     window = LoadWindowProperties(settingsJson["window"]);
 }
 
-void World::LoadWindow()
+void
+World::LoadWindow()
 {
     InitWindow(window.resolution.x, window.resolution.y, window.title.c_str());
     InitAudioDevice();
 
-    #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
     rlImGuiSetup(true);
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    #endif
+#endif
 
     ResetWindowProperties();
-    window.target = LoadRenderTexture(window.logical_resolution.x, window.logical_resolution.y);
+    window.target = LoadRenderTexture(window.logical_resolution.x,
+                                      window.logical_resolution.y);
     LoadAssets();
 }
 
-void World::ResetWindowProperties()
+void
+World::ResetWindowProperties()
 {
     if (window.fullscreen)
         SetWindowState(FLAG_FULLSCREEN_MODE);
@@ -586,7 +637,7 @@ void World::ResetWindowProperties()
         SetWindowState(FLAG_WINDOW_RESIZABLE);
     if (!window.decorated)
         SetWindowState(FLAG_WINDOW_UNDECORATED);
-    
+
     if (!window.vsync)
         if (window.infinite_fps)
             SetTargetFPS(-1);

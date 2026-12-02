@@ -6,18 +6,17 @@ using namespace lapCore;
 class ScriptSystem : public System
 {
 public:
-    ScriptSystem(
-        Scene *scene, 
-        unsigned int order
-    ) : System(order, scene) {}
+    ScriptSystem(Scene* scene, unsigned int order) : System(order, scene) {}
 
-    void Update(
-        float deltaTime, 
-        registry &registry
-    ) override;
+    void
+    Update(float deltaTime, registry& registry) override;
 
-    void OnDestroy(registry &registry);
+    void
+    OnDestroy(registry& registry);
 
-    string GetName() const override 
-    { return "script"; }
+    string
+    GetName() const override
+    {
+        return "script";
+    }
 };

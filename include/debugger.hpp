@@ -6,6 +6,7 @@ namespace lapCore
 {
     namespace DebuggerGUI
     {
-        void Draw(Scene* scene);
+        void
+        Draw(Scene* scene);
     }
-}
+} // namespace lapCore

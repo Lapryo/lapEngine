@@ -6,31 +6,27 @@ using namespace lapCore;
 class GUISystem : public System
 {
 public:
-    GUISystem(
-        Scene *scene, 
-        unsigned int order
-    ) : System(order, scene) {}
+    GUISystem(Scene* scene, unsigned int order) : System(order, scene) {}
 
-    void Update(
-        float deltaTime, 
-        registry &registry
-    ) override;
-    
-    void ResetInUIList();
+    void
+    Update(float deltaTime, registry& registry) override;
 
-    void MarkUIDirty(
-        Scene* scene,
-        registry& registry,
-        entity entity
-    );
+    void
+    ResetInUIList();
 
-    void Connect(registry &registry);
-    void Disconnect(registry &registry) override;
-    void OnUIUpdated(
-        registry &registry, 
-        Object entity
-    );
+    void
+    MarkUIDirty(Scene* scene, registry& registry, entity entity);
 
-    string GetName() const override 
-    { return "gui"; }
+    void
+    Connect(registry& registry);
+    void
+    Disconnect(registry& registry) override;
+    void
+    OnUIUpdated(registry& registry, Object entity);
+
+    string
+    GetName() const override
+    {
+        return "gui";
+    }
 };

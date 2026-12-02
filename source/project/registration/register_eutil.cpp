@@ -9,7 +9,8 @@ using namespace lapCore;
 using namespace EUTIL::Render;
 using namespace EUTIL::Render::UI;
 
-void lapCore::RegisterEUTIL()
+void
+lapCore::RegisterEUTIL()
 {
     Middleman::Register<HorizontalAlignment>("horizontal-alignment");
     Middleman::Register<VerticalAlignment>("vertical-alignment");

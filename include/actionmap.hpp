@@ -51,17 +51,11 @@ namespace lapCore
 
         map<string, InputEntry> actions;
 
-        void RegisterAction(
-            const string &actionName, 
-            const InputEntry &entry
-        );
-        void RegisterAction(
-            const string &actionName, 
-            id_type eventID, 
-            vector<int> codes, 
-            bool sustain, 
-            InputType inputType, 
-            ControlType controlType
-        );
+        void
+        RegisterAction(const string& actionName, const InputEntry& entry);
+        void
+        RegisterAction(const string& actionName, id_type eventID,
+                       vector<int> codes, bool sustain, InputType inputType,
+                       ControlType controlType);
     };
-}
+} // namespace lapCore

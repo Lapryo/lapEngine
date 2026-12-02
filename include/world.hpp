@@ -45,7 +45,8 @@ namespace lapCore
 
         ~World();
         World(const World&) = delete;
-        World& operator=(const World&) = delete;
+        World&
+        operator=(const World&) = delete;
 
         // Owned scene pointers. Custom scenes must be registered here too.
         vector<Scene*> scenes;
@@ -55,27 +56,42 @@ namespace lapCore
         WindowProperties window;
         ResourceManager resources;
 
-        void LoadAssets();
-        void LoadSettings(const string &settingsFilePath);
+        void
+        LoadAssets();
+        void
+        LoadSettings(const string& settingsFilePath);
 
-        void LoadWindow();
-        void ResetWindowProperties();
+        void
+        LoadWindow();
+        void
+        ResetWindowProperties();
 
         // Load scenes exactly once. All scene systems are initialized up front.
-        void LoadScenes(id_type mainID);
-        void ClearScenes();
-        Scene* AddScene(Scene* scene);
+        void
+        LoadScenes(id_type mainID);
+        void
+        ClearScenes();
+        Scene*
+        AddScene(Scene* scene);
 
         // Apply a pending scene switch (normally called by App after Update).
-        void SetScene(Scene* scene);
-        Scene* GetScene(id_type sceneID);
+        void
+        SetScene(Scene* scene);
+        Scene*
+        GetScene(id_type sceneID);
 
-        void SwitchScene(Scene* scene, function<void()> preloadCallback = nullptr);
-        void SwitchScene(id_type sceneID, function<void()> preloadCallback = nullptr);
-        void SwitchScene(const ProjectSceneData& scene_data,
-                         function<void()> preloadCallback = nullptr);
+        void
+        SwitchScene(Scene* scene, function<void()> preloadCallback = nullptr);
+        void
+        SwitchScene(id_type sceneID,
+                    function<void()> preloadCallback = nullptr);
+        void
+        SwitchScene(const ProjectSceneData& scene_data,
+                    function<void()> preloadCallback = nullptr);
 
-        const Project &GetProject() const {
+        const Project&
+        GetProject() const
+        {
             return project;
         }
 
@@ -87,11 +103,11 @@ namespace lapCore
         unordered_map<string, ActionMap> actionMaps;
         ActionMap* currentActionMap = nullptr;
 
-        #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
         bool showDebug = false;
-        #endif
+#endif
 
     private:
         Project project;
     };
-}
+} // namespace lapCore

@@ -7,9 +7,11 @@
 using namespace lapCore::EUTIL;
 using namespace Other;
 
-string Functions::ReadFileToString(const filesystem::path &filePath, bool withPrefix)
+string
+Functions::ReadFileToString(const filesystem::path& filePath, bool withPrefix)
 {
-    string fullPath = withPrefix ? GetApplicationDirectory() + filePath.string() : filePath.string();
+    string fullPath = withPrefix ? GetApplicationDirectory() + filePath.string()
+                                 : filePath.string();
     ifstream file(fullPath);
 
     if (!file.is_open())
@@ -25,7 +27,8 @@ string Functions::ReadFileToString(const filesystem::path &filePath, bool withPr
     return buffer.str();
 }
 
-void Functions::WriteStringToFile(const string &filePath, const string &data)
+void
+Functions::WriteStringToFile(const string& filePath, const string& data)
 {
     ofstream file(GetApplicationDirectory() + filePath);
     if (!file.is_open())
@@ -38,86 +41,60 @@ void Functions::WriteStringToFile(const string &filePath, const string &data)
     file.close();
 }
 
-nlohmann::json Functions::ReadFileToJsonObject(const string &filePath, bool withPrefix)
+nlohmann::json
+Functions::ReadFileToJsonObject(const string& filePath, bool withPrefix)
 {
     return nlohmann::json::parse(ReadFileToString(filePath, withPrefix));
 }
 
-bool Functions::IsPointInViewportSpace(
-    Vector2 point,
-    Vector2 logicalResolution,
-    Camera2D* camera)
+bool
+Functions::IsPointInViewportSpace(Vector2 point, Vector2 logicalResolution,
+                                  Camera2D* camera)
 {
     if (!camera)
     {
-        return point.x >= 0.0f &&
-               point.x < logicalResolution.x &&
-               point.y >= 0.0f &&
-               point.y < logicalResolution.y;
+        return point.x >= 0.0f && point.x < logicalResolution.x &&
+               point.y >= 0.0f && point.y < logicalResolution.y;
     }
 
-    Vector2 topLeft = GetScreenToWorld2D(
-        { 0.0f, 0.0f },
-        *camera
-    );
+    Vector2 topLeft = GetScreenToWorld2D({0.0f, 0.0f}, *camera);
 
-    Vector2 bottomRight = GetScreenToWorld2D(
-        {
-            logicalResolution.x,
-            logicalResolution.y
-        },
-        *camera
-    );
+    Vector2 bottomRight =
+        GetScreenToWorld2D({logicalResolution.x, logicalResolution.y}, *camera);
 
-    return point.x >= topLeft.x &&
-           point.x < bottomRight.x &&
-           point.y >= topLeft.y &&
-           point.y < bottomRight.y;
+    return point.x >= topLeft.x && point.x < bottomRight.x &&
+           point.y >= topLeft.y && point.y < bottomRight.y;
 }
 
-bool Functions::IsRectangleInViewportSpace(
-    Rectangle rect,
-    Vector2 logicalResolution,
-    Camera2D* camera)
+bool
+Functions::IsRectangleInViewportSpace(Rectangle rect, Vector2 logicalResolution,
+                                      Camera2D* camera)
 {
-    Rectangle viewport =
-        GetCameraViewport(logicalResolution, camera);
+    Rectangle viewport = GetCameraViewport(logicalResolution, camera);
 
     return CheckCollisionRecs(rect, viewport);
 }
 
-Rectangle Functions::GetCameraViewport(
-    Vector2 logicalResolution,
-    Camera2D* camera)
+Rectangle
+Functions::GetCameraViewport(Vector2 logicalResolution, Camera2D* camera)
 {
     if (!camera)
     {
-        return {
-            0.0f,
-            0.0f,
-            logicalResolution.x,
-            logicalResolution.y
-        };
+        return {0.0f, 0.0f, logicalResolution.x, logicalResolution.y};
     }
 
     float width = logicalResolution.x / camera->zoom;
     float height = logicalResolution.y / camera->zoom;
 
-    float x = camera->target.x -
-              camera->offset.x / camera->zoom;
+    float x = camera->target.x - camera->offset.x / camera->zoom;
 
-    float y = camera->target.y -
-              camera->offset.y / camera->zoom;
+    float y = camera->target.y - camera->offset.y / camera->zoom;
 
-    return {
-        x,
-        y,
-        width,
-        height
-    };
+    return {x, y, width, height};
 }
 
-Vector2 Functions::GetMouseInViewportSpace(Vector2 logicalResolution)
+Vector2
+Functions::GetMouseInViewportSpace(Vector2 logicalResolution)
 {
     Vector2 mouse = GetMousePosition();
 
@@ -157,7 +134,8 @@ Vector2 Functions::GetMouseInViewportSpace(Vector2 logicalResolution)
     return mouse;
 }
 
-Rectangle Functions::UITransformToRect(UITransform transform, Vector2 logicalResolution)
+Rectangle
+Functions::UITransformToRect(UITransform transform, Vector2 logicalResolution)
 {
     Rectangle rect;
 
@@ -172,7 +150,9 @@ Rectangle Functions::UITransformToRect(UITransform transform, Vector2 logicalRes
     return rect;
 }
 
-Vector2 Functions::FrameVectorToVec2(Functions::FrameVector vector, Vector2 logicalResolution)
+Vector2
+Functions::FrameVectorToVec2(Functions::FrameVector vector,
+                             Vector2 logicalResolution)
 {
     Vector2 vec;
 
@@ -182,49 +162,60 @@ Vector2 Functions::FrameVectorToVec2(Functions::FrameVector vector, Vector2 logi
     return vec;
 }
 
-void Functions::dbgln(const string &message, Other::LogType type)
+void
+Functions::dbgln(const string& message, Other::LogType type)
 {
     switch (type)
     {
-        case Other::LogType::INFO:
-            if (DEBUG_LEVEL == DebugLevel::HIGH)
-                cout << Console::_BLUE << "[INFO] " << Console::_RESET << message << '\n';
-            break;
-        case Other::LogType::NOTICE:
-            if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-                cout << Console::_GREEN << "[NOTICE] " << Console::_RESET << message << '\n';
-            break;
-        case Other::LogType::WARNING:
-        
-            if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-                cout << Console::_YELLOW << "[WARNING] " << Console::_RESET << message << '\n';
-            break;
-        case Other::LogType::ERROR:
-            if (DEBUG_LEVEL >= DebugLevel::LOW)
-                cout << Console::_RED << "[ERROR] " << Console::_RESET << message << '\n';
-            break;
+    case Other::LogType::INFO:
+        if (DEBUG_LEVEL == DebugLevel::HIGH)
+            cout << Console::_BLUE << "[INFO] " << Console::_RESET << message
+                 << '\n';
+        break;
+    case Other::LogType::NOTICE:
+        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
+            cout << Console::_GREEN << "[NOTICE] " << Console::_RESET << message
+                 << '\n';
+        break;
+    case Other::LogType::WARNING:
+
+        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
+            cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
+                 << message << '\n';
+        break;
+    case Other::LogType::ERROR:
+        if (DEBUG_LEVEL >= DebugLevel::LOW)
+            cout << Console::_RED << "[ERROR] " << Console::_RESET << message
+                 << '\n';
+        break;
     }
 }
 
-void lapCore::EUTIL::Functions::dbgln(const string &message, const char *colorCode, Other::LogType type)
+void
+lapCore::EUTIL::Functions::dbgln(const string& message, const char* colorCode,
+                                 Other::LogType type)
 {
     switch (type)
     {
-        case Other::LogType::INFO:
-            if (DEBUG_LEVEL == DebugLevel::HIGH)
-                cout << Console::_BLUE << "[INFO] " << Console::_RESET << colorCode << message << Console::_RESET << '\n';
-            break;
-        case Other::LogType::NOTICE:
-            if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-                cout << Console::_GREEN << "[NOTICE] " << Console::_RESET << colorCode << message << Console::_RESET << '\n';
-            break;
-        case Other::LogType::WARNING:
-            if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-                cout << Console::_YELLOW << "[WARNING] " << Console::_RESET << colorCode << message << Console::_RESET << '\n';
-            break;
-        case Other::LogType::ERROR:
-            if (DEBUG_LEVEL >= DebugLevel::LOW)
-                cerr << Console::_RED << "[ERROR] " << Console::_RESET << colorCode << message << Console::_RESET << '\n';
-            break;
+    case Other::LogType::INFO:
+        if (DEBUG_LEVEL == DebugLevel::HIGH)
+            cout << Console::_BLUE << "[INFO] " << Console::_RESET << colorCode
+                 << message << Console::_RESET << '\n';
+        break;
+    case Other::LogType::NOTICE:
+        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
+            cout << Console::_GREEN << "[NOTICE] " << Console::_RESET
+                 << colorCode << message << Console::_RESET << '\n';
+        break;
+    case Other::LogType::WARNING:
+        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
+            cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
+                 << colorCode << message << Console::_RESET << '\n';
+        break;
+    case Other::LogType::ERROR:
+        if (DEBUG_LEVEL >= DebugLevel::LOW)
+            cerr << Console::_RED << "[ERROR] " << Console::_RESET << colorCode
+                 << message << Console::_RESET << '\n';
+        break;
     }
 }

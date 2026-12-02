@@ -11,7 +11,8 @@ using namespace ELEMENTS::Render::UI;
 using namespace ELEMENTS::Physics;
 using namespace ELEMENTS::Other;
 
-void lapCore::RegisterElements()
+void
+lapCore::RegisterElements()
 {
     Middleman::Register<Transform2D>("transform-2d");
     Middleman::Register<Physics2D>("physics-2d");
@@ -19,7 +20,7 @@ void lapCore::RegisterElements()
     Middleman::Register<UIFrame>("ui-frame");
     Middleman::Register<UIList>("ui-list");
     Middleman::Register<UIGradient>("ui-gradient");
-    //Middleman::Register<UIGrid>("ui-grid");
+    // Middleman::Register<UIGrid>("ui-grid");
     Middleman::Register<Sprite>("sprite");
     Middleman::Register<UIImage>("ui-image");
     Middleman::Register<UITextLabel>("ui-text-label");

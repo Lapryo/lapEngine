@@ -12,7 +12,8 @@ using namespace std;
 
 namespace lapCore
 {
-    Project MakeProject(const json &projectJson)
+    Project
+    MakeProject(const json& projectJson)
     {
         Project project;
 
@@ -23,33 +24,36 @@ namespace lapCore
         if (projectJson.contains("prefabs"))
             project.prefabs = MakeObjects(projectJson.at("prefabs"), true);
         if (projectJson.contains("scenes"))
-            project.scenes = MakeScenes(projectJson.at("scenes"), project.prefabs);
+            project.scenes =
+                MakeScenes(projectJson.at("scenes"), project.prefabs);
 
         return project;
     }
 
-    vector<ProjectAssetData> MakeAssets(const json &assetsJson)
+    vector<ProjectAssetData>
+    MakeAssets(const json& assetsJson)
     {
         vector<ProjectAssetData> assets;
 
-        for (const auto &assetJson : assetsJson)
+        for (const auto& assetJson : assetsJson)
             if (assetJson.is_object())
                 assets.push_back(MakeAsset(assetJson));
 
         return assets;
     }
 
-    ProjectAssetData MakeAsset(const json &assetJson)
+    ProjectAssetData
+    MakeAsset(const json& assetJson)
     {
         ProjectAssetData asset;
 
         asset.name = assetJson.value("name", "unknown");
         asset.type = assetJson.value("type", "unknown");
         asset.path = assetJson.value("path", "unknown");
-        
+
         if (assetJson.contains("data"))
         {
-            for (const auto &[key, value] : assetJson.at("data").items())
+            for (const auto& [key, value] : assetJson.at("data").items())
             {
                 asset.data[key] = value;
             }
@@ -58,24 +62,27 @@ namespace lapCore
         return asset;
     }
 
-    vector<ProjectObjectData> MakeObjects(const json &objectsJson, bool prefab)
+    vector<ProjectObjectData>
+    MakeObjects(const json& objectsJson, bool prefab)
     {
         vector<ProjectObjectData> objects;
 
-        for (const auto &objectJson : objectsJson)
+        for (const auto& objectJson : objectsJson)
             if (objectJson.is_object())
                 objects.push_back(MakeObject(objectJson, prefab));
 
         return objects;
     }
 
-    ProjectObjectData MakeObject(const json &objectJson, bool prefab)
+    ProjectObjectData
+    MakeObject(const json& objectJson, bool prefab)
     {
         ProjectObjectData object;
 
         object.name = objectJson.value("name", "unknown");
         object.parent = objectJson.value("parent", "");
-        object.index = objectJson.value("child-index", objectJson.value("index", -1));
+        object.index =
+            objectJson.value("child-index", objectJson.value("index", -1));
 
         if (objectJson.contains("elements"))
             object.elements = MakeElements(objectJson.at("elements"));
@@ -83,11 +90,12 @@ namespace lapCore
         return object;
     }
 
-    vector<ElementDataPtr> MakeElements(const json &elementsJson)
+    vector<ElementDataPtr>
+    MakeElements(const json& elementsJson)
     {
         vector<ElementDataPtr> elements;
 
-        for (const auto &elementJson : elementsJson)
+        for (const auto& elementJson : elementsJson)
             if (elementJson.is_object())
             {
                 auto element = MakeElement(elementJson);
@@ -98,34 +106,40 @@ namespace lapCore
         return elements;
     }
 
-    ElementDataPtr MakeElement(const json &elementJson)
+    ElementDataPtr
+    MakeElement(const json& elementJson)
     {
         auto type = elementJson.value("type", "");
         auto entry = Middleman::TryGet(type);
-        if (!entry) return nullptr;
+        if (!entry)
+            return nullptr;
 
-        if (!elementJson.contains("data") || !elementJson.at("data").is_object())
+        if (!elementJson.contains("data") ||
+            !elementJson.at("data").is_object())
             return nullptr;
 
         auto element = entry->create_project_data(elementJson.at("data"), type);
-        if (!element) return nullptr;
+        if (!element)
+            return nullptr;
         element->sourceJson = elementJson;
 
         return element;
     }
-    
-    vector<ProjectSceneData> MakeScenes(const json &scenesJson, const vector<ProjectObjectData> &prefabs)
+
+    vector<ProjectSceneData>
+    MakeScenes(const json& scenesJson, const vector<ProjectObjectData>& prefabs)
     {
         vector<ProjectSceneData> scenes;
 
-        for (const auto &sceneJson : scenesJson)
+        for (const auto& sceneJson : scenesJson)
             if (sceneJson.is_object())
                 scenes.push_back(MakeScene(sceneJson, prefabs));
 
         return scenes;
     }
 
-    ProjectSceneData MakeScene(const json &sceneJson, const vector<ProjectObjectData> &prefabs)
+    ProjectSceneData
+    MakeScene(const json& sceneJson, const vector<ProjectObjectData>& prefabs)
     {
         ProjectSceneData scene;
 
@@ -134,17 +148,20 @@ namespace lapCore
         if (sceneJson.contains("objects"))
             scene.objects = MakeObjects(sceneJson.at("objects"), false);
         if (sceneJson.contains("background-color"))
-            mmJSON::Serializer<Color>::from_json(scene.backgroundColor, sceneJson.at("background-color"));
+            mmJSON::Serializer<Color>::from_json(
+                scene.backgroundColor, sceneJson.at("background-color"));
         if (sceneJson.contains("prefabs"))
-            scene.instancedPrefabs = MakeInstancedPrefabs(sceneJson.at("prefabs"), prefabs);
+            scene.instancedPrefabs =
+                MakeInstancedPrefabs(sceneJson.at("prefabs"), prefabs);
         if (sceneJson.contains("systems"))
             scene.systems = MakeSystems(sceneJson.at("systems"));
 
         return scene;
     }
 
-    ElementDataPtr CreateModifiedElement(const json &elementModificationJson,
-                                        const ProjectObjectData &baseData)
+    ElementDataPtr
+    CreateModifiedElement(const json& elementModificationJson,
+                          const ProjectObjectData& baseData)
     {
         if (!elementModificationJson.is_object())
             return nullptr;
@@ -159,7 +176,7 @@ namespace lapCore
             return nullptr;
 
         ElementDataPtr existing;
-        for (const auto &element : baseData.elements)
+        for (const auto& element : baseData.elements)
         {
             if (element && element->GetTypeID() == typeLookup->second)
             {
@@ -171,8 +188,9 @@ namespace lapCore
         if (!elementModificationJson.contains("data"))
             return existing;
 
-        const auto &overrideData = elementModificationJson.at("data");
-        if (overrideData.is_string() && overrideData.get<std::string>() == "exclude")
+        const auto& overrideData = elementModificationJson.at("data");
+        if (overrideData.is_string() &&
+            overrideData.get<std::string>() == "exclude")
             return nullptr;
 
         if (!overrideData.is_object())
@@ -203,10 +221,11 @@ namespace lapCore
         return result;
     }
 
-    ProjectObjectData ApplyModifications(const ProjectObjectData &base,
-                                         const json &modifications)
+    ProjectObjectData
+    ApplyModifications(const ProjectObjectData& base, const json& modifications)
     {
-        ProjectObjectData modified = base; // Deep copy; preserve inherited elements.
+        ProjectObjectData modified =
+            base; // Deep copy; preserve inherited elements.
         if (!modifications.is_object())
             return modified;
 
@@ -219,7 +238,7 @@ namespace lapCore
             !modifications.at("elements").is_array())
             return modified;
 
-        for (const auto &overrideElement : modifications.at("elements"))
+        for (const auto& overrideElement : modifications.at("elements"))
         {
             if (!overrideElement.is_object())
                 continue;
@@ -232,12 +251,13 @@ namespace lapCore
             if (typeLookup == Middleman::reverseLookup.end())
                 continue;
 
-            const auto existing = std::find_if(
-                modified.elements.begin(), modified.elements.end(),
-                [&](const ElementDataPtr &element)
-                {
-                    return element && element->GetTypeID() == typeLookup->second;
-                });
+            const auto existing =
+                std::find_if(modified.elements.begin(), modified.elements.end(),
+                             [&](const ElementDataPtr& element)
+                             {
+                                 return element && element->GetTypeID() ==
+                                                       typeLookup->second;
+                             });
 
             // Use the *current* object so successive overrides are cumulative.
             auto updated = CreateModifiedElement(overrideElement, modified);
@@ -260,8 +280,9 @@ namespace lapCore
 
     namespace
     {
-        const ProjectObjectData* FindPrefab(const std::vector<ProjectObjectData>& prefabs,
-                                            const std::string& name)
+        const ProjectObjectData*
+        FindPrefab(const std::vector<ProjectObjectData>& prefabs,
+                   const std::string& name)
         {
             for (const auto& prefab : prefabs)
                 if (prefab.name == name)
@@ -271,21 +292,23 @@ namespace lapCore
 
         // The definitions are flat. A prefab whose parent is "Enemy" is a
         // default descendant of the prefab named "Enemy".
-        void BuildPrefabChildren(ProjectInstancedPrefabData& instance,
-                                 const std::vector<ProjectObjectData>& prefabs,
-                                 const json& childOverrides,
-                                 std::vector<std::string>& ancestry)
+        void
+        BuildPrefabChildren(ProjectInstancedPrefabData& instance,
+                            const std::vector<ProjectObjectData>& prefabs,
+                            const json& childOverrides,
+                            std::vector<std::string>& ancestry)
         {
             for (const auto& childPrefab : prefabs)
             {
                 if (childPrefab.parent != instance.prefabName)
                     continue;
 
-                if (std::find(ancestry.begin(), ancestry.end(), childPrefab.name)
-                    != ancestry.end())
+                if (std::find(ancestry.begin(), ancestry.end(),
+                              childPrefab.name) != ancestry.end())
                 {
-                    std::cerr << "Prefab hierarchy cycle at: "
-                              << childPrefab.name << '\n';
+                    std::cerr
+                        << "Prefab hierarchy cycle at: " << childPrefab.name
+                        << '\n';
                     continue;
                 }
 
@@ -321,7 +344,8 @@ namespace lapCore
                     child.objectData.parent = instance.objectData.name;
 
                 ancestry.push_back(childPrefab.name);
-                const json grandchildren = childMods.value("children", json::object());
+                const json grandchildren =
+                    childMods.value("children", json::object());
                 BuildPrefabChildren(child, prefabs, grandchildren, ancestry);
                 ancestry.pop_back();
 
@@ -333,7 +357,8 @@ namespace lapCore
             // of the current prefab template.
             if (childOverrides.is_object())
             {
-                for (const auto& [childName, childOverride] : childOverrides.items())
+                for (const auto& [childName, childOverride] :
+                     childOverrides.items())
                 {
                     const bool matched = std::any_of(
                         prefabs.begin(), prefabs.end(),
@@ -352,11 +377,11 @@ namespace lapCore
                 }
             }
         }
-    }
+    } // namespace
 
-    ProjectInstancedPrefabData MakeInstancedPrefab(
-        const json &instancedPrefabJson,
-        const vector<ProjectObjectData> &prefabs)
+    ProjectInstancedPrefabData
+    MakeInstancedPrefab(const json& instancedPrefabJson,
+                        const vector<ProjectObjectData>& prefabs)
     {
         ProjectInstancedPrefabData result{};
         if (!instancedPrefabJson.is_object())
@@ -370,14 +395,14 @@ namespace lapCore
             return {};
         }
 
-        const json modifications = instancedPrefabJson.value(
-            "modifications", json::object());
+        const json modifications =
+            instancedPrefabJson.value("modifications", json::object());
 
         if (modifications == "exclude")
             return {};
 
-        const json normalizedMods = modifications.is_object()
-            ? modifications : json::object();
+        const json normalizedMods =
+            modifications.is_object() ? modifications : json::object();
 
         result.objectData = ApplyModifications(*prefab, normalizedMods);
 
@@ -392,7 +417,8 @@ namespace lapCore
         {
             if (!childrenMods.is_object())
                 childrenMods = json::object();
-            for (const auto& [name, value] : instancedPrefabJson.at("children").items())
+            for (const auto& [name, value] :
+                 instancedPrefabJson.at("children").items())
                 childrenMods[name] = value;
         }
         BuildPrefabChildren(result, prefabs, childrenMods, ancestry);
@@ -410,9 +436,10 @@ namespace lapCore
                 if (child.prefabName.empty())
                     continue;
 
-                const auto& explicitMods = childJson.value(
-                    "modifications", json::object());
-                if (!explicitMods.is_object() || !explicitMods.contains("parent"))
+                const auto& explicitMods =
+                    childJson.value("modifications", json::object());
+                if (!explicitMods.is_object() ||
+                    !explicitMods.contains("parent"))
                     child.objectData.parent = result.objectData.name;
 
                 result.children.push_back(std::move(child));
@@ -422,9 +449,9 @@ namespace lapCore
         return result;
     }
 
-    vector<ProjectInstancedPrefabData> MakeInstancedPrefabs(
-        const json &instancedPrefabsJson,
-        const vector<ProjectObjectData> &prefabs)
+    vector<ProjectInstancedPrefabData>
+    MakeInstancedPrefabs(const json& instancedPrefabsJson,
+                         const vector<ProjectObjectData>& prefabs)
     {
         vector<ProjectInstancedPrefabData> instances;
         if (!instancedPrefabsJson.is_array())
@@ -444,8 +471,8 @@ namespace lapCore
                 json instanceJson = entry;
                 if (count > 1)
                 {
-                    json modifications = instanceJson.value(
-                        "modifications", json::object());
+                    json modifications =
+                        instanceJson.value("modifications", json::object());
                     if (modifications == "exclude")
                         break;
                     if (!modifications.is_object())
@@ -465,18 +492,20 @@ namespace lapCore
         return instances;
     }
 
-    vector<ProjectSystemData> MakeSystems(const json &systemsJson)
+    vector<ProjectSystemData>
+    MakeSystems(const json& systemsJson)
     {
         vector<ProjectSystemData> systems;
 
-        for (const auto &systemJson : systemsJson)
+        for (const auto& systemJson : systemsJson)
             if (systemJson.is_object())
                 systems.push_back(MakeSystem(systemJson));
 
         return systems;
     }
 
-    ProjectSystemData MakeSystem(const json &systemJson)
+    ProjectSystemData
+    MakeSystem(const json& systemJson)
     {
         ProjectSystemData system;
 
@@ -485,4 +514,4 @@ namespace lapCore
 
         return system;
     }
-}
+} // namespace lapCore

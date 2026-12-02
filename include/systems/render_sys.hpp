@@ -8,34 +8,35 @@ using namespace lapCore;
 #include <string>
 #include "eutil.hpp"
 
-inline std::string GetUIGradientFragmentShaderSource()
+inline std::string
+GetUIGradientFragmentShaderSource()
 {
     std::string source;
 
     switch (rlGetVersion())
     {
-        case RL_OPENGL_ES_20:
-            source = "#version 100\n"
-                     "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-                     "precision highp float;\n"
-                     "#else\n"
-                     "precision mediump float;\n"
-                     "#endif\n"
-                     "#define finalColor gl_FragColor\n";
-            break;
-        case RL_OPENGL_ES_30:
-            source = "#version 300 es\n"
-                     "precision highp float;\n"
-                     "out vec4 finalColor;\n";
-            break;
-        case RL_OPENGL_21:
-            source = "#version 120\n"
-                     "#define finalColor gl_FragColor\n";
-            break;
-        default:
-            source = "#version 330\n"
-                     "out vec4 finalColor;\n";
-            break;
+    case RL_OPENGL_ES_20:
+        source = "#version 100\n"
+                 "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+                 "precision highp float;\n"
+                 "#else\n"
+                 "precision mediump float;\n"
+                 "#endif\n"
+                 "#define finalColor gl_FragColor\n";
+        break;
+    case RL_OPENGL_ES_30:
+        source = "#version 300 es\n"
+                 "precision highp float;\n"
+                 "out vec4 finalColor;\n";
+        break;
+    case RL_OPENGL_21:
+        source = "#version 120\n"
+                 "#define finalColor gl_FragColor\n";
+        break;
+    default:
+        source = "#version 330\n"
+                 "out vec4 finalColor;\n";
+        break;
     }
 
     source += R"(
@@ -108,7 +109,6 @@ using namespace EUTIL::Other;
 class RenderSystem : public System
 {
 public:
-
     // TODO: Add support for models and custom 2d shapes
     enum class RenderType
     {
@@ -141,30 +141,20 @@ public:
         }
     }
 
-    RenderSystem(
-        Scene *scene, 
-        unsigned int order
-    ) : System(order, scene) {
+    RenderSystem(Scene* scene, unsigned int order) : System(order, scene)
+    {
         const std::string shaderSource = GetUIGradientFragmentShaderSource();
-        UIGradient_fragShader = LoadShaderFromMemory(nullptr, shaderSource.c_str());
+        UIGradient_fragShader =
+            LoadShaderFromMemory(nullptr, shaderSource.c_str());
 
         gradientColorLocation =
-            GetShaderLocation(
-                UIGradient_fragShader,
-                "colors[0]"
-            );
+            GetShaderLocation(UIGradient_fragShader, "colors[0]");
 
         gradientColorCountLocation =
-            GetShaderLocation(
-                UIGradient_fragShader,
-                "colorCount"
-            );
+            GetShaderLocation(UIGradient_fragShader, "colorCount");
 
         gradientAngleLocation =
-            GetShaderLocation(
-                UIGradient_fragShader,
-                "angle"
-            );
+            GetShaderLocation(UIGradient_fragShader, "angle");
 
         gradientRectPositionLocation =
             GetShaderLocation(UIGradient_fragShader, "rectPosition");
@@ -173,27 +163,29 @@ public:
             GetShaderLocation(UIGradient_fragShader, "rectSize");
     }
 
-    void Update(
-        float deltaTime, 
-        registry &reg
-    ) override;
+    void
+    Update(float deltaTime, registry& reg) override;
 
-    void Connect(registry &registry);
-    void Disconnect(registry &registry) override;
-    void OnRenderableUpdated(
-        registry &registry, 
-        Object entity
-    );
+    void
+    Connect(registry& registry);
+    void
+    Disconnect(registry& registry) override;
+    void
+    OnRenderableUpdated(registry& registry, Object entity);
 
-    void RebuildRenderList(registry &registry);
+    void
+    RebuildRenderList(registry& registry);
 
     vector<RenderEntry> renderList;
     bool needsResort = true;
 
     DebugLevel debugLevel = DebugLevel::NONE;
 
-    string GetName() const override 
-    { return "render"; }
+    string
+    GetName() const override
+    {
+        return "render";
+    }
 
 private:
     Shader UIGradient_fragShader;

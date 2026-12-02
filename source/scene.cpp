@@ -16,26 +16,33 @@ using namespace EUTIL::Functions;
 
 namespace lapCore
 {
-    Object Scene::AddObject(const ProjectObjectData& data)
+    Object
+    Scene::AddObject(const ProjectObjectData& data)
     {
-        // TODO: By default, we'll get the closest index, or the one closest to the root, but maybe add a queue in the future that'll wait for the parents to exist (with timeouts of course)
-        auto parent = (data.parent.empty()) ? this->root : FindFirstObject(HASH_ID(data.parent.c_str()));
+        // TODO: By default, we'll get the closest index, or the one closest to
+        // the root, but maybe add a queue in the future that'll wait for the
+        // parents to exist (with timeouts of course)
+        auto parent = (data.parent.empty())
+                          ? this->root
+                          : FindFirstObject(HASH_ID(data.parent.c_str()));
         auto object = AddObject(HASH_ID(data.name.c_str()), parent, data.index);
 
         for (const auto& elementData : data.elements)
         {
             auto entry = Middleman::TryGet(elementData->GetTypeID());
-            if (!entry) continue;
+            if (!entry)
+                continue;
             entry->emplace(objects, object, elementData->GetRawData());
         }
 
         return object;
     }
 
-    Object Scene::AddPrefabObject(ProjectInstancedPrefabData &data)
+    Object
+    Scene::AddPrefabObject(ProjectInstancedPrefabData& data)
     {
         auto object = AddObject(data.objectData);
-        for (auto &childData : data.children)
+        for (auto& childData : data.children)
         {
             auto obj = AddPrefabObject(childData);
             childData.objectData.object = obj;
@@ -44,23 +51,16 @@ namespace lapCore
         return object;
     }
 
-    Object Scene::CloneObject(
-        Object object,
-        ObjectData newData
-    )
+    Object
+    Scene::CloneObject(Object object, ObjectData newData)
     {
-        return CloneObjectFromRegistry(
-            object,
-            objects,
-            newData
-        );
+        return CloneObjectFromRegistry(object, objects, newData);
     }
 
-    Object Scene::CloneObjectFromRegistry(
-        Object otherObject,
-        const registry& otherRegistry,
-        ObjectData newData
-    )
+    Object
+    Scene::CloneObjectFromRegistry(Object otherObject,
+                                   const registry& otherRegistry,
+                                   ObjectData newData)
     {
         const auto* sourceData = otherRegistry.try_get<ObjectData>(otherObject);
         if (!sourceData)
@@ -71,11 +71,7 @@ namespace lapCore
         auto children = sourceData->children;
 
         // Create the cloned object.
-        Object object = AddObject(
-            newData.id,
-            newData.parent,
-            newData.index
-        );
+        Object object = AddObject(newData.id, newData.parent, newData.index);
 
         if (object == entt::null)
             return entt::null;
@@ -120,25 +116,21 @@ namespace lapCore
         return object;
     }
 
-    Object Scene::AddPrefab(
-        Object prefabObject,
-        ObjectData newData
-    )
+    Object
+    Scene::AddPrefab(Object prefabObject, ObjectData newData)
     {
         if (!world || !world->prefabs)
             return null;
 
-        return CloneObjectFromRegistry(
-            prefabObject,
-            world->prefabs->objects,
-            newData
-        );
+        return CloneObjectFromRegistry(prefabObject, world->prefabs->objects,
+                                       newData);
     }
 
     Scene::Scene(World* owningWorld) : world(owningWorld), id(0)
     {
         root = objects.create();
-        AddElement<ObjectData>(root, ObjectData{HASH_ID("__root__"), null, {}, -1});
+        AddElement<ObjectData>(root,
+                               ObjectData{HASH_ID("__root__"), null, {}, -1});
     }
 
     Scene::Scene(World* owningWorld, const ProjectSceneData& data)
@@ -155,7 +147,8 @@ namespace lapCore
         for (auto prefabData : data.instancedPrefabs)
             AddPrefabObject(prefabData);
 
-        // Systems are installed once per scene, not each time it becomes active.
+        // Systems are installed once per scene, not each time it becomes
+        // active.
         for (const auto& systemData : data.systems)
         {
             if (systemData.type == "gui")
@@ -171,7 +164,8 @@ namespace lapCore
             else if (systemData.type == "sound")
                 AddSystem<SoundSystem>(systemData.order);
             else
-                dbgln("Unknown system type: " + systemData.type, LogType::WARNING);
+                dbgln("Unknown system type: " + systemData.type,
+                      LogType::WARNING);
         }
     }
 
@@ -189,17 +183,14 @@ namespace lapCore
         objects.clear();
     }
 
-    Object Scene::AddObject(id_type id, int index, ShiftMode shiftMode)
+    Object
+    Scene::AddObject(id_type id, int index, ShiftMode shiftMode)
     {
         return AddObject(id, root, index, shiftMode);
     }
 
-    Object Scene::AddObject(
-        id_type id,
-        Object parent,
-        int index,
-        ShiftMode shiftMode
-    )
+    Object
+    Scene::AddObject(id_type id, Object parent, int index, ShiftMode shiftMode)
     {
         auto* parentData = GetObject(parent);
 
@@ -244,21 +235,12 @@ namespace lapCore
         if (index == -1)
         {
             // Appending does not affect existing indices.
-            parentData->children.emplace_hint(
-                parentData->children.end(),
-                newIndex,
-                object
-            );
+            parentData->children.emplace_hint(parentData->children.end(),
+                                              newIndex, object);
         }
         else
         {
-            ShiftMap(
-                parentData->children,
-                shiftMode,
-                newIndex,
-                object,
-                true
-            );
+            ShiftMap(parentData->children, shiftMode, newIndex, object, true);
 
             // Only needed when an existing child may have shifted.
             for (const auto& [childIndex, child] : parentData->children)
@@ -270,7 +252,8 @@ namespace lapCore
         return object;
     }
 
-    vector<Object> Scene::FindObjects(id_type id)
+    vector<Object>
+    Scene::FindObjects(id_type id)
     {
         auto view = objects.view<ObjectData>();
         vector<Object> result;
@@ -287,7 +270,8 @@ namespace lapCore
         return result;
     }
 
-    Object Scene::FindFirstObject(id_type id)
+    Object
+    Scene::FindFirstObject(id_type id)
     {
         auto view = FindObjects(id);
 
@@ -303,7 +287,8 @@ namespace lapCore
             while (current != root && current != null)
             {
                 auto* data = GetObject(current);
-                if (!data) break;
+                if (!data)
+                    break;
                 current = data->parent;
                 depth++;
             }
@@ -318,7 +303,8 @@ namespace lapCore
         return closestObject;
     }
 
-    vector<Object> Scene::GetChildren(Object parent)
+    vector<Object>
+    Scene::GetChildren(Object parent)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
@@ -333,7 +319,8 @@ namespace lapCore
         return result;
     }
 
-    Object Scene::FindChild(Object parent, unsigned int index)
+    Object
+    Scene::FindChild(Object parent, unsigned int index)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
@@ -346,7 +333,8 @@ namespace lapCore
         return null;
     }
 
-    vector<Object> Scene::FindChildren(Object parent, id_type id)
+    vector<Object>
+    Scene::FindChildren(Object parent, id_type id)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
@@ -365,7 +353,8 @@ namespace lapCore
         return result;
     }
 
-    Object Scene::FindFirstChild(Object parent, id_type id)
+    Object
+    Scene::FindFirstChild(Object parent, id_type id)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
@@ -383,7 +372,8 @@ namespace lapCore
         return null;
     }
 
-    bool Scene::RemoveObject(Object object, ShiftMode shiftMode)
+    bool
+    Scene::RemoveObject(Object object, ShiftMode shiftMode)
     {
         // Remove all descendants first
         auto* data = GetObject(object);
@@ -399,13 +389,8 @@ namespace lapCore
         auto* parentData = GetObject(data->parent);
         if (parentData)
         {
-            ShiftMap(
-                parentData->children,
-                shiftMode,
-                data->index,
-                Object{},
-                false
-            );
+            ShiftMap(parentData->children, shiftMode, data->index, Object{},
+                     false);
         }
 
         // Finally, destroy the object
@@ -413,7 +398,9 @@ namespace lapCore
         return true;
     }
 
-    bool Scene::ReparentObject(Object object, Object newParent, ShiftMode startShiftMode, ShiftMode endShiftMode)
+    bool
+    Scene::ReparentObject(Object object, Object newParent,
+                          ShiftMode startShiftMode, ShiftMode endShiftMode)
     {
         auto* data = GetObject(object);
         if (!data)
@@ -428,13 +415,8 @@ namespace lapCore
         // Remove from the old parent's children map and shift the indices
         if (oldParentData)
         {
-            ShiftMap(
-                oldParentData->children,
-                startShiftMode,
-                data->index,
-                Object{},
-                false
-            );
+            ShiftMap(oldParentData->children, startShiftMode, data->index,
+                     Object{}, false);
         }
 
         // Update the object's parent and index
@@ -442,13 +424,8 @@ namespace lapCore
         data->index = static_cast<unsigned int>(newParentData->children.size());
 
         // Add to the new parent's children map and shift the indices
-        ShiftMap(
-            newParentData->children,
-            endShiftMode,
-            data->index,
-            object,
-            true
-        );
+        ShiftMap(newParentData->children, endShiftMode, data->index, object,
+                 true);
 
         // Synchronize child indices for the new parent
         for (const auto& [childIndex, child] : newParentData->children)
@@ -459,32 +436,34 @@ namespace lapCore
         return true;
     }
 
-    ObjectData *Scene::GetObject(Object object)
+    ObjectData*
+    Scene::GetObject(Object object)
     {
         return FindElement<ObjectData>(object);
     }
 
-    void Scene::Update(float deltaTime, RenderTexture2D &target)
+    void
+    Scene::Update(float deltaTime, RenderTexture2D& target)
     {
         /// Draw to render texture first
         BeginTextureMode(target);
         ClearBackground(this->backgroundColor);
 
-        for (auto &[order, system] : systems)
+        for (auto& [order, system] : systems)
         {
             if (!system || !system->active)
                 continue;
 
-            #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
             auto now = GetTime();
-            #endif
+#endif
 
             system->Update(deltaTime, objects);
 
-            #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
             auto time = GetTime() - now;
             timers[system->GetName()] = time;
-            #endif
+#endif
         }
 
         EndTextureMode();
@@ -492,17 +471,20 @@ namespace lapCore
         Present(target);
     }
 
-    void Scene::Present(const RenderTexture2D& target)
+    void
+    Scene::Present(const RenderTexture2D& target)
     {
         // Draw to the screen with the render texture afterwards
         BeginDrawing();
         ClearBackground(BLACK);
 
-        // Makes the window letterboxed/pillarboxed to maintain the aspect ratio of the logical resolution
+        // Makes the window letterboxed/pillarboxed to maintain the aspect ratio
+        // of the logical resolution
         int screenW = GetScreenWidth();
         int screenH = GetScreenHeight();
         float screenAspect = (float)screenW / screenH;
-        float targetAspect = (float)world->window.logical_resolution.x / world->window.logical_resolution.y;
+        float targetAspect = (float)world->window.logical_resolution.x /
+                             world->window.logical_resolution.y;
 
         int drawWidth, drawHeight;
         int offsetX, offsetY;
@@ -525,30 +507,35 @@ namespace lapCore
         }
 
         // Draw the render texture to the screen, scaling it
-        DrawTexturePro(
-            target.texture,
-            {0.0f, 0.0f, (float)target.texture.width, -(float)target.texture.height}, // source rect (flip y)
-            {(float)offsetX, (float)offsetY, (float)drawWidth, (float)drawHeight},    // dest rect
-            {0.0f, 0.0f},                                                             // origin
-            0.0f,                                                                     // rotation
-            WHITE);
+        DrawTexturePro(target.texture,
+                       {0.0f, 0.0f, (float)target.texture.width,
+                        -(float)target.texture.height}, // source rect (flip y)
+                       {(float)offsetX, (float)offsetY, (float)drawWidth,
+                        (float)drawHeight}, // dest rect
+                       {0.0f, 0.0f},        // origin
+                       0.0f,                // rotation
+                       WHITE);
 
-        // TODO: Here we can draw a custom debug menu with system times, etc. if needed for developers
-        // This option can be toggleable and is checked via the App class
+        // TODO: Here we can draw a custom debug menu with system times, etc. if
+        // needed for developers This option can be toggleable and is checked
+        // via the App class
 
-        #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
 
         if (IsKeyPressed(KEY_F3))
             world->showDebug = !world->showDebug;
-        if (world->showDebug) DebuggerGUI::Draw(this);
+        if (world->showDebug)
+            DebuggerGUI::Draw(this);
 
-        #endif
+#endif
 
-        if (world->predrawCallback) world->predrawCallback();
+        if (world->predrawCallback)
+            world->predrawCallback();
         EndDrawing();
     }
 
-    ProjectSceneData Scene::toData()
+    ProjectSceneData
+    Scene::toData()
     {
         ProjectSceneData data;
 
@@ -592,13 +579,14 @@ namespace lapCore
             else
             {
                 std::cout << "Getting parent information.\n";
-                if (objectData.parent == null) continue;
+                if (objectData.parent == null)
+                    continue;
                 auto* parentData = GetObject(objectData.parent);
 
                 if (!parentData)
                 {
                     std::cerr << "Invalid parent for object "
-                            << projectObjData.name << '\n';
+                              << projectObjData.name << '\n';
                     continue;
                 }
 
@@ -631,34 +619,28 @@ namespace lapCore
 
                 try
                 {
-                    std::cout << "Attempting to create data for element: " << entry->name << '\n';
-                    elementJson = entry->serialize(
-                        storage.value(object),
-                        &ctx
-                    );
+                    std::cout << "Attempting to create data for element: "
+                              << entry->name << '\n';
+                    elementJson = entry->serialize(storage.value(object), &ctx);
                     std::cout << "Converted to json.\n";
 
-                    auto elementData = entry->create_project_data(
-                        elementJson,
-                        entry->name
-                    );
+                    auto elementData =
+                        entry->create_project_data(elementJson, entry->name);
                     std::cout << "Made data.\n";
 
                     if (elementData)
                         projectObjData.elements.push_back(
-                            std::move(elementData)
-                        );
+                            std::move(elementData));
                 }
                 catch (const nlohmann::json::exception& e)
                 {
-                    std::cerr
-                        << "\n[SCENE SERIALIZATION ERROR]\n"
-                        << "Scene: " << data.name << '\n'
-                        << "Object: " << projectObjData.name << '\n'
-                        << "Element: " << entry->name << '\n'
-                        << "Error: " << e.what() << '\n'
-                        << "Serialized JSON:\n"
-                        << elementJson.dump(2) << '\n';
+                    std::cerr << "\n[SCENE SERIALIZATION ERROR]\n"
+                              << "Scene: " << data.name << '\n'
+                              << "Object: " << projectObjData.name << '\n'
+                              << "Element: " << entry->name << '\n'
+                              << "Error: " << e.what() << '\n'
+                              << "Serialized JSON:\n"
+                              << elementJson.dump(2) << '\n';
 
                     throw;
                 }
@@ -671,4 +653,4 @@ namespace lapCore
 
         return data;
     }
-}
+} // namespace lapCore

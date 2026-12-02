@@ -13,33 +13,35 @@ using namespace EUTIL;
 using namespace Functions;
 using namespace EUTIL::Other;
 
-lapCore::App::App(Project &project) : world(this, project)
-{}
+lapCore::App::App(Project& project) : world(this, project) {}
 
-void ResetLogLevel(DebugLevel level)
+void
+ResetLogLevel(DebugLevel level)
 {
     switch (level)
     {
-        case DebugLevel::NONE:
-            SetTraceLogLevel(7);
-            break;
-        case DebugLevel::LOW:
-            SetTraceLogLevel(5);
-            break;
-        case DebugLevel::MEDIUM:
-            SetTraceLogLevel(4);
-            break;
-        case DebugLevel::HIGH:
-            SetTraceLogLevel(0);
-            break;
+    case DebugLevel::NONE:
+        SetTraceLogLevel(7);
+        break;
+    case DebugLevel::LOW:
+        SetTraceLogLevel(5);
+        break;
+    case DebugLevel::MEDIUM:
+        SetTraceLogLevel(4);
+        break;
+    case DebugLevel::HIGH:
+        SetTraceLogLevel(0);
+        break;
     }
 }
 
-void App::Run()
+void
+App::Run()
 {
     ResetLogLevel(DEBUG_LEVEL);
 
-    if (state != AppState::DEAD) // If the app is not dead, and/or is running, then do nothing
+    if (state != AppState::DEAD) // If the app is not dead, and/or is running,
+                                 // then do nothing
         return;
 
     if (!Init())
@@ -63,13 +65,12 @@ void App::Run()
     }
 }
 
-void App::Shutdown()
+void
+App::Shutdown()
 {
     if (state == AppState::DEAD) // If the app is already dead, do nothing
         return;
 
-        
-    
     // World owns every loaded scene exactly once; mainScene is not an owner.
     world.ClearScenes();
     delete world.prefabs;
@@ -80,9 +81,9 @@ void App::Shutdown()
     UnloadRenderTexture(world.window.target);
     CloseAudioDevice();
 
-    #ifdef LAP_DEBUG
+#ifdef LAP_DEBUG
     rlImGuiShutdown();
-    #endif
+#endif
 
     // shutdown window if it exists
     CloseWindow();
