@@ -14,9 +14,6 @@ what is needed!)
 - Multithreading support
 - Persistent attribute for assets
 - Add Yoga for UI
-- Allow full control of what gets included with lapEngine
-
-TODO:
 
 */
 

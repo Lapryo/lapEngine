@@ -1,0 +1,9 @@
+scenes: [file@main.yaml]
+prefabs: file@prefabs.yaml
+assets:
+  - type: texture
+    name: photo
+    path: assets/textures/photo.png
+    data:
+      gen-mipmaps: 'true'
+      filter: point
