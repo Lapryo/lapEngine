@@ -3,6 +3,8 @@
 
 namespace lapCore::mmJSON
 {
+    using json = nlohmann::json;
+
     // VECTOR2
     json
     Serializer<Vector2>::to_json(const Vector2& v, SerializeContext* ctx)

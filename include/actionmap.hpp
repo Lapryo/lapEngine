@@ -1,9 +1,10 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <map>
 #include <string>
-#include "entt/entt.hpp"
-#include "eutil.hpp"
+#include "etypes.hpp"
 
 namespace lapCore
 {
@@ -38,13 +39,13 @@ namespace lapCore
         struct InputEntry
         {
             InputKey key;
-            Range<float> deadzone = {0.f, 0.f};
+            ETYPES::Range<float> deadzone = {0.f, 0.f};
             bool active = true;
             float value;
             bool pressed;
             bool sustain;
             bool shared = false;
-            id_type eventID;
+            entt::id_type eventID;
         };
 
         std::map<std::string, InputEntry> actions;
@@ -52,7 +53,7 @@ namespace lapCore
         void
         RegisterAction(const std::string& actionName, const InputEntry& entry);
         void
-        RegisterAction(const std::string& actionName, id_type eventID,
+        RegisterAction(const std::string& actionName, entt::id_type eventID,
                        std::vector<int> codes, bool sustain,
                        InputType inputType, ControlType controlType);
     };

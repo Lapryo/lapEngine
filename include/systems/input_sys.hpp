@@ -1,34 +1,42 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_INCLUDE_INPUT_SYSTEM
+
 #include "system.hpp"
 #include "actionmap.hpp"
 
-class InputSystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    InputSystem(Scene* scene, unsigned int order) : System(order, scene) {}
-
-    void
-    Update(float deltaTime, registry& registry) override;
-
-    std::vector<int> consumedKeys;
-    std::vector<int> consumedMouseButtons;
-    std::vector<int> consumedGamepadButtons;
-    std::vector<int> consumedGamepadAxes;
-
-    string
-    GetName() const override
+    class InputSystem : public System
     {
-        return "input";
-    }
+    public:
+        InputSystem(Scene* scene, unsigned int order) : System(order, scene) {}
 
-private:
-    bool
-    HandleKeyboardInput(Scene* scene, ActionMap::InputEntry& entry, int key);
-    bool
-    HandleMouseInput(Scene* scene, ActionMap::InputEntry& entry, int button);
-    bool
-    HandleGamepadInput(Scene* scene, ActionMap::InputEntry& entry,
-                       ActionMap::ControlType controlType, int button,
-                       int gamepad);
-};
+        void
+        Update(float deltaTime) override;
+
+        std::vector<int> consumedKeys;
+        std::vector<int> consumedMouseButtons;
+        std::vector<int> consumedGamepadButtons;
+        std::vector<int> consumedGamepadAxes;
+
+        std::string
+        GetName() const override
+        {
+            return "input";
+        }
+
+    private:
+        bool
+        HandleKeyboardInput(ActionMap::InputEntry& entry, int key);
+        bool
+        HandleMouseInput(ActionMap::InputEntry& entry, int button);
+        bool
+        HandleGamepadInput(ActionMap::InputEntry& entry,
+                           ActionMap::ControlType controlType, int button,
+                           int gamepad);
+    };
+} // namespace lapCore::SYSTEMS
+
+#endif

@@ -20,8 +20,13 @@ namespace lapCore
     jsonContainsString(const json& j, const std::string& key,
                        bool allowEmpty = false);
 
+    // Relative project paths are resolved against the application's directory.
+    [[nodiscard]] std::filesystem::path
+    ResolveProjectPath(const std::filesystem::path& path);
+
+    // Read JSON, YAML or YML into the common JSON representation.
     json
-    UnpackFile(const std::filesystem::path& jsonFilePath);
+    UnpackFile(const std::filesystem::path& path);
 
     // Replacement functions
     bool

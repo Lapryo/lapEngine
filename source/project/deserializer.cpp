@@ -1,11 +1,12 @@
 #include "project/deserializer.hpp"
 
 #include "middleman.hpp"
+#include "eutil.hpp"
 
 #include <algorithm>
 #include <iostream>
 #include <string>
-#include <std::vector>
+#include <vector>
 
 namespace lapCore
 {
@@ -109,7 +110,10 @@ namespace lapCore
         auto type = elementJson.value("type", "");
         auto entry = Middleman::TryGet(type);
         if (!entry)
+        {
+            EUTIL::dbgln("Unknown or disabled element: " + type, ETYPES::LogType::WARNING);
             return nullptr;
+        }
 
         if (!elementJson.contains("data") ||
             !elementJson.at("data").is_object())
@@ -168,7 +172,10 @@ namespace lapCore
         const std::string type = elementModificationJson.value("type", "");
         auto entry = Middleman::TryGet(type);
         if (!entry)
+        {
+            EUTIL::dbgln("Unknown or disabled element: " + type, ETYPES::LogType::WARNING);
             return nullptr;
+        }
 
         const auto typeLookup = Middleman::reverseLookup.find(type);
         if (typeLookup == Middleman::reverseLookup.end())
@@ -280,7 +287,7 @@ namespace lapCore
     namespace
     {
         const ProjectObjectData*
-        FindPrefab(const std::std::vector<ProjectObjectData>& prefabs,
+        FindPrefab(const std::vector<ProjectObjectData>& prefabs,
                    const std::string& name)
         {
             for (const auto& prefab : prefabs)
@@ -293,9 +300,9 @@ namespace lapCore
         // default descendant of the prefab named "Enemy".
         void
         BuildPrefabChildren(ProjectInstancedPrefabData& instance,
-                            const std::std::vector<ProjectObjectData>& prefabs,
+                            const std::vector<ProjectObjectData>& prefabs,
                             const json& childOverrides,
-                            std::std::vector<std::string>& ancestry)
+                            std::vector<std::string>& ancestry)
         {
             for (const auto& childPrefab : prefabs)
             {
@@ -408,7 +415,7 @@ namespace lapCore
         // An instance can override its root name/parent/index. Children are
         // automatically derived from prefab definitions and then overridden
         // by the keyed `modifications.children` object.
-        std::std::vector<std::string> ancestry{result.prefabName};
+        std::vector<std::string> ancestry{result.prefabName};
         json childrenMods = normalizedMods.value("children", json::object());
         // Also accept a top-level keyed "children" object for compatibility.
         if (instancedPrefabJson.contains("children") &&

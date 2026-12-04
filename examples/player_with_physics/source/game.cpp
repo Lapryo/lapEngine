@@ -1,5 +1,11 @@
 #include "game.hpp"
 
+using namespace lapCore;
+using namespace lapCore::ELEMENTS;
+using namespace lapCore::ETYPES;
+using namespace lapCore::EUTIL;
+using namespace lapCore::SYSTEMS;
+
 #include <algorithm>
 
 // ============================================================
@@ -80,7 +86,7 @@ RegisterMovementActions()
 }
 
 void
-Move(Scene* scene, Object object, id_type eventID)
+Move(Scene* scene, Object object, entt::id_type eventID)
 {
     auto* attributes = scene->FindElement<PlayerAttributes>(object);
 
@@ -104,7 +110,7 @@ Move(Scene* scene, Object object, id_type eventID)
 namespace Player
 {
     void
-    Init(Scene* scene, Object object, id_type eventID)
+    Init(Scene* scene, Object object, entt::id_type eventID)
     {
         ConnectECSEvent(scene, object, plrUpEvent, Move);
         ConnectECSEvent(scene, object, plrDownEvent, Move);
@@ -120,7 +126,7 @@ namespace Player
     }
 
     void
-    Update(Scene* scene, Object object, id_type eventID, float delta)
+    Update(Scene* scene, Object object, entt::id_type eventID, float delta)
     {
         auto* attributes = scene->FindElement<PlayerAttributes>(object);
 
@@ -155,7 +161,7 @@ namespace Player
 namespace PlayerCamera
 {
     void
-    Update(Scene* scene, Object object, id_type eventID, float delta)
+    Update(Scene* scene, Object object, entt::id_type eventID, float delta)
     {
         auto* camera = scene->FindElement<Camera2D>(object);
 
@@ -240,11 +246,11 @@ namespace PlayerWithPhysics
 // ============================================================
 
 int
-main()
+main(int argc, char** argv)
 {
     Middleman::Register<PlayerAttributes>("player-attributes");
 
-    Project project = LoadProject("assets/project/project.json");
+    Project project = LoadProject(argc > 1 ? argv[1] : "assets/project/project.json");
 
     PlayerWithPhysics::Game game(project);
     game.Run();

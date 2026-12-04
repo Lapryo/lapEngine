@@ -4,10 +4,10 @@
 
 namespace StressTest
 {
-    class Game : public App
+    class Game : public lapCore::App
     {
     public:
-        Game(Project& project) : App(project) {}
+        Game(lapCore::Project& project) : lapCore::App(project) {}
         bool
         Init() override;
         void

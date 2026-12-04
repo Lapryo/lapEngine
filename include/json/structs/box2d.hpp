@@ -1,5 +1,10 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_USE_BOX2D
+
+#include "middleman.hpp"
+
 #include "eutil.hpp"
 
 namespace lapCore::mmJSON
@@ -76,3 +81,5 @@ namespace lapCore::mmJSON
         from_json(b2Polygon& p, const json& j);
     };
 } // namespace lapCore::mmJSON
+
+#endif

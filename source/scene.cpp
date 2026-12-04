@@ -56,7 +56,7 @@ namespace lapCore
 
     Object
     Scene::CloneObjectFromRegistry(Object otherObject,
-                                   const registry& otherRegistry,
+                                   const entt::registry& otherRegistry,
                                    ObjectData newData)
     {
         const auto* sourceData = otherRegistry.try_get<ObjectData>(otherObject);
@@ -117,7 +117,7 @@ namespace lapCore
     Scene::AddPrefab(Object prefabObject, ObjectData newData)
     {
         if (!world || !world->prefabs)
-            return null;
+            return entt::null;
 
         return CloneObjectFromRegistry(prefabObject, world->prefabs->objects,
                                        newData);
@@ -127,7 +127,7 @@ namespace lapCore
     {
         root = objects.create();
         AddElement<ObjectData>(root,
-                               ObjectData{HASH_ID("__root__"), null, {}, -1});
+                               ObjectData{HASH_ID("__root__"), entt::null, {}, -1});
     }
 
     Scene::Scene(World* owningWorld, const ProjectSceneData& data)
@@ -148,21 +148,62 @@ namespace lapCore
         // active.
         for (const auto& systemData : data.systems)
         {
+            if (systemData.type == "render")
+            {
+#if LAP_INCLUDE_RENDER_SYSTEM
+                AddSystem<SYSTEMS::RenderSystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in render system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
+            if (systemData.type == "physics")
+            {
+#if LAP_INCLUDE_PHYSICS_SYSTEM
+                AddSystem<SYSTEMS::PhysicsSystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in physics system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
+            if (systemData.type == "sound")
+            {
+#if LAP_INCLUDE_SOUND_SYSTEM
+                AddSystem<SYSTEMS::SoundSystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in sound system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
             if (systemData.type == "gui")
-                AddSystem<GUISystem>(systemData.order);
-            else if (systemData.type == "physics")
-                AddSystem<PhysicsSystem>(systemData.order);
-            else if (systemData.type == "render")
-                AddSystem<RenderSystem>(systemData.order);
-            else if (systemData.type == "script")
-                AddSystem<ScriptSystem>(systemData.order);
-            else if (systemData.type == "input")
-                AddSystem<InputSystem>(systemData.order);
-            else if (systemData.type == "sound")
-                AddSystem<SoundSystem>(systemData.order);
-            else
-                dbgln("Unknown system type: " + systemData.type,
-                      LogType::WARNING);
+            {
+#if LAP_INCLUDE_GUI_SYSTEM
+                AddSystem<SYSTEMS::GUISystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in gui system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
+            if (systemData.type == "input")
+            {
+#if LAP_INCLUDE_INPUT_SYSTEM
+                AddSystem<SYSTEMS::InputSystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in input system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
+            if (systemData.type == "script")
+            {
+#if LAP_INCLUDE_SCRIPT_SYSTEM
+                AddSystem<SYSTEMS::ScriptSystem>(systemData.order);
+#else
+                EUTIL::dbgln("Built-in script system disabled; skipping project system.", ETYPES::LogType::WARNING);
+#endif
+                continue;
+            }
+            EUTIL::dbgln("Unknown system type: " + systemData.type,
+                        ETYPES::LogType::WARNING);
         }
     }
 
@@ -175,24 +216,24 @@ namespace lapCore
         // partially cleared ObjectData hierarchy (the previous crash path).
         for (auto& [order, system] : systems)
             if (system)
-                system->Disconnect(objects);
+                system->Disconnect();
         systems.clear();
         objects.clear();
     }
 
     Object
-    Scene::AddObject(id_type id, int index, ShiftMode shiftMode)
+    Scene::AddObject(entt::id_type id, int index, ETYPES::ShiftMode shiftMode)
     {
         return AddObject(id, root, index, shiftMode);
     }
 
     Object
-    Scene::AddObject(id_type id, Object parent, int index, ShiftMode shiftMode)
+    Scene::AddObject(entt::id_type id, Object parent, int index, ETYPES::ShiftMode shiftMode)
     {
         auto* parentData = GetObject(parent);
 
         if (!parentData || index < -1)
-            return null;
+            return entt::null;
 
         unsigned int newIndex;
 
@@ -207,7 +248,7 @@ namespace lapCore
                 auto lastIndex = parentData->children.rbegin()->first;
 
                 if (lastIndex == UINT_MAX)
-                    return null;
+                    return entt::null;
 
                 newIndex = lastIndex + 1;
             }
@@ -237,7 +278,7 @@ namespace lapCore
         }
         else
         {
-            ShiftMap(parentData->children, shiftMode, newIndex, object, true);
+            EUTIL::ShiftMap(parentData->children, shiftMode, newIndex, object, true);
 
             // Only needed when an existing child may have shifted.
             for (const auto& [childIndex, child] : parentData->children)
@@ -250,7 +291,7 @@ namespace lapCore
     }
 
     std::vector<Object>
-    Scene::FindObjects(id_type id)
+    Scene::FindObjects(entt::id_type id)
     {
         auto view = objects.view<ObjectData>();
         std::vector<Object> result;
@@ -268,12 +309,12 @@ namespace lapCore
     }
 
     Object
-    Scene::FindFirstObject(id_type id)
+    Scene::FindFirstObject(entt::id_type id)
     {
         auto view = FindObjects(id);
 
         // Get the one closest to the root
-        Object closestObject = null;
+        Object closestObject = entt::null;
         int closestDepth = INT_MAX;
 
         for (const auto& object : view)
@@ -281,7 +322,7 @@ namespace lapCore
             int depth = 0;
             auto current = object;
 
-            while (current != root && current != null)
+            while (current != root && current != entt::null)
             {
                 auto* data = GetObject(current);
                 if (!data)
@@ -321,17 +362,17 @@ namespace lapCore
     {
         auto parentData = GetObject(parent);
         if (!parentData)
-            return null;
+            return entt::null;
 
         auto it = parentData->children.find(index);
         if (it != parentData->children.end())
             return it->second;
 
-        return null;
+        return entt::null;
     }
 
     std::vector<Object>
-    Scene::FindChildren(Object parent, id_type id)
+    Scene::FindChildren(Object parent, entt::id_type id)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
@@ -351,11 +392,11 @@ namespace lapCore
     }
 
     Object
-    Scene::FindFirstChild(Object parent, id_type id)
+    Scene::FindFirstChild(Object parent, entt::id_type id)
     {
         auto parentData = GetObject(parent);
         if (!parentData)
-            return null;
+            return entt::null;
 
         for (const auto& [index, child] : parentData->children)
         {
@@ -366,11 +407,11 @@ namespace lapCore
             }
         }
 
-        return null;
+        return entt::null;
     }
 
     bool
-    Scene::RemoveObject(Object object, ShiftMode shiftMode)
+    Scene::RemoveObject(Object object, ETYPES::ShiftMode shiftMode)
     {
         // Remove all descendants first
         auto* data = GetObject(object);
@@ -386,7 +427,7 @@ namespace lapCore
         auto* parentData = GetObject(data->parent);
         if (parentData)
         {
-            ShiftMap(parentData->children, shiftMode, data->index, Object{},
+            EUTIL::ShiftMap(parentData->children, shiftMode, data->index, Object{},
                      false);
         }
 
@@ -397,7 +438,7 @@ namespace lapCore
 
     bool
     Scene::ReparentObject(Object object, Object newParent,
-                          ShiftMode startShiftMode, ShiftMode endShiftMode)
+                          ETYPES::ShiftMode startShiftMode, ETYPES::ShiftMode endShiftMode)
     {
         auto* data = GetObject(object);
         if (!data)
@@ -412,7 +453,7 @@ namespace lapCore
         // Remove from the old parent's children map and shift the indices
         if (oldParentData)
         {
-            ShiftMap(oldParentData->children, startShiftMode, data->index,
+            EUTIL::ShiftMap(oldParentData->children, startShiftMode, data->index,
                      Object{}, false);
         }
 
@@ -421,7 +462,7 @@ namespace lapCore
         data->index = static_cast<unsigned int>(newParentData->children.size());
 
         // Add to the new parent's children map and shift the indices
-        ShiftMap(newParentData->children, endShiftMode, data->index, object,
+        EUTIL::ShiftMap(newParentData->children, endShiftMode, data->index, object,
                  true);
 
         // Synchronize child indices for the new parent
@@ -455,7 +496,7 @@ namespace lapCore
             auto now = GetTime();
 #endif
 
-            system->Update(deltaTime, objects);
+            system->Update(deltaTime);
 
 #ifdef LAP_DEBUG
             auto time = GetTime() - now;
@@ -576,7 +617,7 @@ namespace lapCore
             else
             {
                 std::cout << "Getting parent information.\n";
-                if (objectData.parent == null)
+                if (objectData.parent == entt::null)
                     continue;
                 auto* parentData = GetObject(objectData.parent);
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "middleman.hpp"
+
 #include "eutil.hpp"
 
 namespace lapCore::mmJSON

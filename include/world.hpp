@@ -15,7 +15,7 @@ namespace lapCore
 
     struct WindowProperties
     {
-        string title = "Default Window";
+        std::string title = "Default Window";
 
         Vector2 resolution = {1200, 900};
         Vector2 logical_resolution = {800, 600};
@@ -49,7 +49,7 @@ namespace lapCore
         operator=(const World&) = delete;
 
         // Owned scene pointers. Custom scenes must be registered here too.
-        std::std::vector<Scene*> scenes;
+        std::vector<Scene*> scenes;
         Scene* mainScene = nullptr;
         Scene* prefabs = nullptr;
 
@@ -59,7 +59,7 @@ namespace lapCore
         void
         LoadAssets();
         void
-        LoadSettings(const string& settingsFilePath);
+        LoadSettings(const std::string& settingsFilePath);
 
         void
         LoadWindow();
@@ -68,7 +68,7 @@ namespace lapCore
 
         // Load scenes exactly once. All scene systems are initialized up front.
         void
-        LoadScenes(id_type mainID);
+        LoadScenes(entt::id_type mainID);
         void
         ClearScenes();
         Scene*
@@ -78,16 +78,17 @@ namespace lapCore
         void
         SetScene(Scene* scene);
         Scene*
-        GetScene(id_type sceneID);
+        GetScene(entt::id_type sceneID);
 
         void
-        SwitchScene(Scene* scene, function<void()> preloadCallback = nullptr);
+        SwitchScene(Scene* scene,
+                    std::function<void()> preloadCallback = nullptr);
         void
-        SwitchScene(id_type sceneID,
-                    function<void()> preloadCallback = nullptr);
+        SwitchScene(entt::id_type sceneID,
+                    std::function<void()> preloadCallback = nullptr);
         void
         SwitchScene(const ProjectSceneData& scene_data,
-                    function<void()> preloadCallback = nullptr);
+                    std::function<void()> preloadCallback = nullptr);
 
         const Project&
         GetProject() const
@@ -97,10 +98,10 @@ namespace lapCore
 
         bool switchingScene = false;
         Scene* pendingScene = nullptr;
-        function<void()> preloadSceneCallback = nullptr;
-        function<void()> predrawCallback = nullptr;
+        std::function<void()> preloadSceneCallback = nullptr;
+        std::function<void()> predrawCallback = nullptr;
 
-        unordered_map<string, ActionMap> actionMaps;
+        std::unordered_map<std::string, ActionMap> actionMaps;
         ActionMap* currentActionMap = nullptr;
 
 #ifdef LAP_DEBUG

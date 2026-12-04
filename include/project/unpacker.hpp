@@ -2,6 +2,8 @@
 
 #include <nlohmann/json.hpp>
 #include <filesystem>
+#include <functional>
+#include <string>
 
 namespace lapCore
 {
@@ -11,7 +13,7 @@ namespace lapCore
     std::filesystem::path
     GetGroupPath(const std::filesystem::path& replacementPath);
     std::filesystem::path
-    UnpackGroupedFile(const json& fileJson,
+    UnpackGroupedFile(json& fileJson,
                       const std::filesystem::path& startingPath,
                       const std::string& category);
     std::filesystem::path

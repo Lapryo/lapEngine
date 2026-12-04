@@ -6,7 +6,7 @@
 namespace lapCore
 {
     using json = nlohmann::json;
-    using ElementDataPtr = unique_ptr<IProjectElementData>;
+    using ElementDataPtr = std::unique_ptr<IProjectElementData>;
 
     std::vector<ProjectAssetData>
     MakeAssets(const json& assetsJson);

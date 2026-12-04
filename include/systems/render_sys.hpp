@@ -1,5 +1,8 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_INCLUDE_RENDER_SYSTEM
+
 #include "system.hpp"
 
 #include "raylib.h"
@@ -7,6 +10,8 @@
 #include <string>
 #include "eutil.hpp"
 
+namespace lapCore::SYSTEMS
+{
 inline std::string
 GetUIGradientFragmentShaderSource()
 {
@@ -103,94 +108,98 @@ void main()
     return source;
 }
 
-class RenderSystem : public System
-{
-public:
-    // TODO: Add support for models and custom 2d shapes
-    enum class RenderType
+    class RenderSystem : public System
     {
-        Sprite,
-        Text,
-        Rect,
-        Image,
-        Ellipse,
-        Line,
-        Polygon,
-        Model
-    };
-
-    struct RenderEntry
-    {
-        Object entity;
-        int zlayer, ySort;
-        bool isScreenSpace;
-        RenderType type;
-    };
-
-    std::vector<RenderEntry> worldSpace, screenSpace;
-
-    ~RenderSystem()
-    {
-        if (UIGradient_fragShader.id != 0 &&
-            UIGradient_fragShader.id != rlGetShaderIdDefault())
+    public:
+        // TODO: Add support for models and custom 2d shapes
+        enum class RenderType
         {
-            UnloadShader(UIGradient_fragShader);
+            Sprite,
+            Text,
+            Rect,
+            Image,
+            Ellipse,
+            Line,
+            Polygon,
+            Model
+        };
+
+        struct RenderEntry
+        {
+            Object entity;
+            int zlayer, ySort;
+            bool isScreenSpace;
+            RenderType type;
+        };
+
+        std::vector<RenderEntry> worldSpace, screenSpace;
+
+        ~RenderSystem()
+        {
+            if (UIGradient_fragShader.id != 0 &&
+                UIGradient_fragShader.id != rlGetShaderIdDefault())
+            {
+                UnloadShader(UIGradient_fragShader);
+            }
         }
-    }
 
-    RenderSystem(Scene* scene, unsigned int order) : System(order, scene)
-    {
-        const std::string shaderSource = GetUIGradientFragmentShaderSource();
-        UIGradient_fragShader =
-            LoadShaderFromMemory(nullptr, shaderSource.c_str());
+        RenderSystem(Scene* scene, unsigned int order) : System(order, scene)
+        {
+            const std::string shaderSource =
+                GetUIGradientFragmentShaderSource();
+            UIGradient_fragShader =
+                LoadShaderFromMemory(nullptr, shaderSource.c_str());
 
-        gradientColorLocation =
-            GetShaderLocation(UIGradient_fragShader, "colors[0]");
+            gradientColorLocation =
+                GetShaderLocation(UIGradient_fragShader, "colors[0]");
 
-        gradientColorCountLocation =
-            GetShaderLocation(UIGradient_fragShader, "colorCount");
+            gradientColorCountLocation =
+                GetShaderLocation(UIGradient_fragShader, "colorCount");
 
-        gradientAngleLocation =
-            GetShaderLocation(UIGradient_fragShader, "angle");
+            gradientAngleLocation =
+                GetShaderLocation(UIGradient_fragShader, "angle");
 
-        gradientRectPositionLocation =
-            GetShaderLocation(UIGradient_fragShader, "rectPosition");
+            gradientRectPositionLocation =
+                GetShaderLocation(UIGradient_fragShader, "rectPosition");
 
-        gradientRectSizeLocation =
-            GetShaderLocation(UIGradient_fragShader, "rectSize");
-    }
+            gradientRectSizeLocation =
+                GetShaderLocation(UIGradient_fragShader, "rectSize");
+        }
 
-    void
-    Update(float deltaTime, registry& reg) override;
+        void
+        Update(float deltaTime) override;
 
-    void
-    Connect(registry& registry);
-    void
-    Disconnect(registry& registry) override;
-    void
-    OnRenderableUpdated(registry& registry, Object entity);
+        void
+        Connect();
+        void
+        Disconnect() override;
+        void
+        OnRenderableUpdated(entt::registry& registry, Object entity);
 
-    void
-    RebuildRenderList(registry& registry);
+        void
+        RebuildRenderList();
 
-    std::vector<RenderEntry> renderList;
-    bool needsResort = true;
+        std::vector<RenderEntry> renderList;
+        bool needsResort = true;
 
-    DebugLevel debugLevel = DebugLevel::NONE;
+        ETYPES::DebugLevel debugLevel = ETYPES::DebugLevel::NONE;
 
-    string
-    GetName() const override
-    {
-        return "render";
-    }
+        std::string
+        GetName() const override
+        {
+            return "render";
+        }
 
-private:
-    Shader UIGradient_fragShader;
+    private:
+        Shader UIGradient_fragShader;
 
-    int gradientColorLocation{-1};
-    int gradientColorCountLocation{-1};
-    int gradientAngleLocation{-1};
+        int gradientColorLocation{-1};
+        int gradientColorCountLocation{-1};
+        int gradientAngleLocation{-1};
 
-    int gradientRectPositionLocation{-1};
-    int gradientRectSizeLocation{-1};
-};
+        int gradientRectPositionLocation{-1};
+        int gradientRectSizeLocation{-1};
+    };
+} // namespace lapCore::SYSTEMS
+
+#endif

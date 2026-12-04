@@ -1,5 +1,11 @@
 #include "game.hpp"
 
+using namespace lapCore;
+using namespace lapCore::ELEMENTS;
+using namespace lapCore::ETYPES;
+using namespace lapCore::EUTIL;
+using namespace lapCore::SYSTEMS;
+
 namespace PrefabChildren
 {
     bool Game::Init()
@@ -9,7 +15,7 @@ namespace PrefabChildren
         world.LoadScenes(HASH_ID("main"));
 
         auto photoFramePrefab = world.prefabs->FindFirstObject(HASH_ID("photo-frame"));
-        if (photoFramePrefab == null) return false;
+        if (photoFramePrefab == entt::null) return false;
 
         auto photoFrameData = world.prefabs->GetObject(photoFramePrefab);
         if (!photoFrameData) return false;
@@ -47,9 +53,9 @@ namespace PrefabChildren
     }
 }
 
-int main()
+int main(int argc, char** argv)
 {
-    Project project = LoadProject("assets/project/project.json");
+    Project project = LoadProject(argc > 1 ? argv[1] : "assets/project/project.yaml");
     PrefabChildren::Game app(project);
     app.Run();
 

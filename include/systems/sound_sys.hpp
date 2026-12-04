@@ -1,18 +1,26 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_INCLUDE_SOUND_SYSTEM
+
 #include "system.hpp"
 
-class SoundSystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    SoundSystem(Scene* scene, unsigned int order) : System(order, scene) {}
-
-    void
-    Update(float deltaTime, registry& reg) override;
-
-    string
-    GetName() const override
+    class SoundSystem : public System
     {
-        return "sound";
-    }
-};
+    public:
+        SoundSystem(Scene* scene, unsigned int order) : System(order, scene) {}
+
+        void
+        Update(float deltaTime) override;
+
+        std::string
+        GetName() const override
+        {
+            return "sound";
+        }
+    };
+} // namespace lapCore::SYSTEMS
+
+#endif

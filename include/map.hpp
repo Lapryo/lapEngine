@@ -1,6 +1,11 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <map>
+#include <string>
+#include <vector>
+#include <utility>
 #include <entt/entt.hpp>
 #include <raylib.h>
 
@@ -11,19 +16,19 @@ namespace lapCore
 
     struct Tileset
     {
-        id_type textureID = 0;
+        entt::id_type textureID = 0;
         unsigned int columns = 0, count = 0;
-        map<unsigned int, string> types = {};
+        std::map<unsigned int, std::string> types = {};
 
         void
-        LoadFromTSJ(const string& filePath);
+        LoadFromTSJ(const std::string& filePath);
         void
         Unload();
     };
 
     struct Map
     {
-        using TileProperties = map<string, string>;
+        using TileProperties = std::map<std::string, std::string>;
 
         struct Tile
         {
@@ -37,8 +42,8 @@ namespace lapCore
         struct TilesetInfo
         {
             unsigned int firstGID = 0, count = 0;
-            id_type id = 0;
-            map<unsigned int, string> types;
+            entt::id_type id = 0;
+            std::map<unsigned int, std::string> types;
         };
 
         struct MapObjectData
@@ -55,7 +60,7 @@ namespace lapCore
             float rotation;
 
             // Visuals
-            id_type textureID;
+            entt::id_type textureID;
             Color tint;
             Rectangle sourceRect, destRect;
 
@@ -64,17 +69,17 @@ namespace lapCore
 
         Vector2 size = {0, 0}, tileSize = {0, 0};
 
-        using TileLayer = pair<string, std::vector<Tile>>;
-        map<unsigned int, TileLayer> layers;
+        using TileLayer = std::pair<std::string, std::vector<Tile>>;
+        std::map<unsigned int, TileLayer> layers;
 
         //         LAYER ID     TILESET INFO
-        map<unsigned int, TilesetInfo> tilesets;
+        std::map<unsigned int, TilesetInfo> tilesets;
 
         //.        LAYER ID      OBJECT ID
-        map<unsigned int, id_type> objects;
+        std::map<unsigned int, entt::id_type> objects;
 
         void
-        LoadFromTMJ(ResourceManager* resources, const string& filePath);
+        LoadFromTMJ(ResourceManager* resources, const std::string& filePath);
         std::vector<MapObjectData>
         LoadObjects(Scene* scene);
 

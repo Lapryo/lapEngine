@@ -2,137 +2,120 @@
 #include "world.hpp"
 #include "elements.hpp"
 #include "event.hpp"
+#include <algorithm>
 
 // A drop-in replacement for gui_sys.cpp. No GUISystem header changes required.
 // Scene objects are assumed to live below scene->root, as in lapEngine.
 
-namespace
+namespace lapCore::SYSTEMS
 {
-    Rectangle
-    CanvasRect(const Scene* scene)
+    namespace
     {
-        const Vector2 size = scene->world->window.logical_resolution;
-        return {0.0f, 0.0f, size.x, size.y};
+        Rectangle CanvasRect(const Scene* scene)
+        {
+            const auto size = scene->world->window.logical_resolution;
+            return {0.f, 0.f, size.x, size.y};
+        }
     }
-
-    bool
-    SameRect(const Rectangle& a, const Rectangle& b)
-    {
-        return a.x == b.x && a.y == b.y && a.width == b.width &&
-               a.height == b.height;
-    }
-
-    // These don't generate on_update signals: derived UI state isn't a
-    // modification of authored UITransform properties.
     void
-    InvalidateTransform(registry& registry, Object entity)
+    GUISystem::InvalidateSubtree(Object object)
     {
-        if (auto* p = registry.try_get<UIFrame>(entity))
-            p->transform.dirty = true;
-        if (auto* p = registry.try_get<UIButton>(entity))
-            p->bounds.dirty = true;
-        if (auto* p = registry.try_get<UIImage>(entity))
-            p->transform.dirty = true;
-        if (auto* p = registry.try_get<UITextLabel>(entity))
-            p->frame.transform.dirty = true;
-    }
+        ELEMENTS::SetUIDirty(scene, object);
 
-    void
-    InvalidateSubtree(Scene* scene, registry& registry, Object entity)
-    {
-        InvalidateTransform(registry, entity);
-
-        const auto* data = scene->GetObject(entity);
+        const auto* data = scene->GetObject(object);
         if (!data)
             return;
 
         for (const auto& [index, child] : data->children)
-            InvalidateSubtree(scene, registry, child);
+            InvalidateSubtree(child);
     }
 
     void
-    InvalidateDescendants(Scene* scene, registry& registry, Object entity)
+    GUISystem::InvalidateDescendants(Object object)
     {
-        const auto* data = scene->GetObject(entity);
+        const auto* data = scene->GetObject(object);
         if (!data)
             return;
 
         for (const auto& [index, child] : data->children)
-            InvalidateSubtree(scene, registry, child);
+            InvalidateSubtree(child);
     }
 
     // Used when a UIList is removed, so skipping list resets in list-free
     // scenes never leaves obsolete inUIList flags behind.
     void
-    ClearAllListFlags(registry& registry)
+    GUISystem::ClearAllListFlags()
     {
-        for (auto [entity, frame] : registry.view<UIFrame>().each())
+        auto& registry = scene->objects;
+        for (auto [entity, frame] : registry.view<ELEMENTS::UIFrame>().each())
             frame.renderable.inUIList = false;
-        for (auto [entity, button] : registry.view<UIButton>().each())
+        for (auto [entity, button] : registry.view<ELEMENTS::UIButton>().each())
             button.inUIList = false;
-        for (auto [entity, text] : registry.view<UITextLabel>().each())
+        for (auto [entity, text] : registry.view<ELEMENTS::UITextLabel>().each())
             text.frame.renderable.inUIList = false;
-        for (auto [entity, image] : registry.view<UIImage>().each())
+        for (auto [entity, image] : registry.view<ELEMENTS::UIImage>().each())
             image.sprite.renderable.inUIList = false;
     }
 
     void
-    InvalidateRegistryDescendants(registry& registry, Object entity)
+    GUISystem::InvalidateRegistryDescendants(Object entity)
     {
+        auto& registry = scene->objects;
         const auto* node = registry.try_get<ObjectData>(entity);
         if (!node)
             return;
         for (const auto& [index, child] : node->children)
         {
-            InvalidateTransform(registry, child);
-            InvalidateRegistryDescendants(registry, child);
+            ELEMENTS::SetUIDirty(scene, child);
+            InvalidateRegistryDescendants(child);
         }
     }
 
     void
-    OnListDestroyed(registry& registry, Object entity)
+    GUISystem::OnListDestroyed(entt::registry&, Object entity)
     {
-        ClearAllListFlags(registry);
+        ClearAllListFlags();
         // Former list children must return to normal parent-relative layout.
-        InvalidateRegistryDescendants(registry, entity);
+        InvalidateRegistryDescendants(entity);
     }
 
     // If the UIFrame belonging to a UIList is removed, that list no longer
     // participates in arrangement. Clear stale membership as well.
     void
-    OnFrameDestroyed(registry& registry, Object entity)
+    GUISystem::OnFrameDestroyed(entt::registry&, Object entity)
     {
-        if (registry.all_of<UIList>(entity))
+        auto& registry = scene->objects;
+        if (registry.all_of<ELEMENTS::UIList>(entity))
         {
-            ClearAllListFlags(registry);
-            InvalidateRegistryDescendants(registry, entity);
+            ClearAllListFlags();
+            InvalidateRegistryDescendants(entity);
         }
     }
 
     // Does not override a UIList's clipping decision when the parent is
     // visible. A hidden ancestor still hides everything below it.
     void
-    ApplyInheritedVisibility(registry& registry, Object entity,
-                             bool parentVisible)
+    GUISystem::ApplyInheritedVisibility(Object entity, bool parentVisible)
     {
-        if (auto* p = registry.try_get<UIFrame>(entity))
+        auto& registry = scene->objects;
+        if (auto* p = registry.try_get<ELEMENTS::UIFrame>(entity))
         {
             p->renderable.inheritedVisible =
                 !p->renderable.inheritsUI || parentVisible;
         }
 
-        if (auto* p = registry.try_get<UIButton>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UIButton>(entity))
         {
             p->inheritedActive = !p->inheritsUI || parentVisible;
         }
 
-        if (auto* p = registry.try_get<UITextLabel>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UITextLabel>(entity))
         {
             auto& r = p->frame.renderable;
             r.inheritedVisible = !r.inheritsUI || parentVisible;
         }
 
-        if (auto* p = registry.try_get<UIImage>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UIImage>(entity))
         {
             auto& r = p->sprite.renderable;
             r.inheritedVisible = !r.inheritsUI || parentVisible;
@@ -141,205 +124,155 @@ namespace
 
     // Performs the same list-assigned visibility changes as the old helper.
     void
-    AssignListVisibility(registry& registry, Object entity, bool visible)
+    GUISystem::AssignListVisibility(Object entity, bool visible)
     {
-        if (auto* p = registry.try_get<UIFrame>(entity))
+        auto& registry = scene->objects;
+        if (auto* p = registry.try_get<ELEMENTS::UIFrame>(entity))
             p->renderable.listVisible = visible;
 
-        if (auto* p = registry.try_get<UIButton>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UIButton>(entity))
             p->listActive = visible;
 
-        if (auto* p = registry.try_get<UITextLabel>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UITextLabel>(entity))
             p->frame.renderable.listVisible = visible;
 
-        if (auto* p = registry.try_get<UIImage>(entity))
+        if (auto* p = registry.try_get<ELEMENTS::UIImage>(entity))
             p->sprite.renderable.listVisible = visible;
     }
 
+
     void
-    ResolveDirtyTransforms(Scene* scene, registry& registry);
-} // namespace
-
-UITransform*
-GetUITransform(registry& registry, entity entity)
-{
-    if (auto* p = registry.try_get<UIFrame>(entity))
-        return &p->transform;
-    if (auto* p = registry.try_get<UIButton>(entity))
-        return &p->bounds;
-    if (auto* p = registry.try_get<UIImage>(entity))
-        return &p->transform;
-    if (auto* p = registry.try_get<UITextLabel>(entity))
-        return &p->frame.transform;
-    return nullptr;
-}
-
-bool
-IsUIEntity(registry& registry, entity entity)
-{
-    return registry.any_of<UIFrame, UIButton, UITextLabel, UIImage>(entity);
-}
-
-bool
-GetUIVisible(registry& registry, Object entity)
-{
-    if (auto* p = registry.try_get<UIFrame>(entity))
-        return isRenderableVisible(p->renderable);
-
-    if (auto* p = registry.try_get<UIButton>(entity))
-        return isUIButtonActive(*p);
-
-    if (auto* p = registry.try_get<UITextLabel>(entity))
-        return isRenderableVisible(p->frame.renderable);
-
-    if (auto* p = registry.try_get<UIImage>(entity))
-        return isRenderableVisible(p->sprite.renderable);
-
-    return true;
-}
-
-void
-SetUIVisible(registry& registry, Object entity, bool visible)
-{
-    if (auto* frame = registry.try_get<UIFrame>(entity))
-        frame->renderable.visible = visible;
-
-    if (auto* button = registry.try_get<UIButton>(entity))
-        button->active = visible;
-
-    if (auto* text = registry.try_get<UITextLabel>(entity))
-        text->frame.renderable.visible = visible;
-
-    if (auto* image = registry.try_get<UIImage>(entity))
-        image->sprite.renderable.visible = visible;
-}
-
-void
-GUISystem::MarkUIDirty(Scene* scene, registry& registry, entity entity)
-{
-    InvalidateSubtree(scene, registry, entity);
-}
-
-void
-GUISystem::Connect(registry& registry)
-{
-    registry.on_update<UIFrame>().connect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_update<UIButton>().connect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_update<UITextLabel>().connect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_update<UIImage>().connect<&GUISystem::OnUIUpdated>(*this);
-
-    registry.on_construct<UIFrame>().connect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_construct<UIButton>().connect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_construct<UITextLabel>().connect<&GUISystem::OnUIUpdated>(
-        *this);
-    registry.on_construct<UIImage>().connect<&GUISystem::OnUIUpdated>(*this);
-
-    // Component removals are rare. Cleanup is cheaper than clearing every
-    // UIFrame in scenes that contain no UILists at all.
-    registry.on_destroy<UIList>().connect<&OnListDestroyed>();
-    registry.on_destroy<UIFrame>().connect<&OnFrameDestroyed>();
-}
-
-void
-GUISystem::Disconnect(registry& registry)
-{
-    registry.on_update<UIFrame>().disconnect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_update<UIButton>().disconnect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_update<UITextLabel>().disconnect<&GUISystem::OnUIUpdated>(
-        *this);
-    registry.on_update<UIImage>().disconnect<&GUISystem::OnUIUpdated>(*this);
-
-    registry.on_construct<UIFrame>().disconnect<&GUISystem::OnUIUpdated>(*this);
-    registry.on_construct<UIButton>().disconnect<&GUISystem::OnUIUpdated>(
-        *this);
-    registry.on_construct<UITextLabel>().disconnect<&GUISystem::OnUIUpdated>(
-        *this);
-    registry.on_construct<UIImage>().disconnect<&GUISystem::OnUIUpdated>(*this);
-
-    registry.on_destroy<UIList>().disconnect<&OnListDestroyed>();
-    registry.on_destroy<UIFrame>().disconnect<&OnFrameDestroyed>();
-}
-
-void
-GUISystem::OnUIUpdated(registry& registry, Object entity)
-{
-    MarkUIDirty(scene, registry, entity);
-}
-
-Rectangle
-ResolveUI(Scene* scene, registry& registry, entity entity,
-          UITransform& transform)
-{
-    if (entity == scene->root)
+    GUISystem::MarkUIDirty(Object object)
     {
-        const Rectangle rect = CanvasRect(scene);
-        transform.parentAbsRect = rect;
-        transform.absoluteRect = rect;
-        transform.dirty = false;
-        return rect;
+        InvalidateSubtree(object);
     }
 
-    // Most of the work in a static scene finishes here.
-    if (!transform.dirty)
-        return transform.absoluteRect;
-
-    const auto* node = scene->GetObject(entity);
-    if (!node)
-        return {};
-
-    Rectangle parentRect{};
-    if (node->parent == scene->root || node->parent == null)
-        parentRect = CanvasRect(scene);
-    else if (auto* parentTransform = GetUITransform(registry, node->parent))
-        parentRect = ResolveUI(scene, registry, node->parent, *parentTransform);
-    else
-        return {}; // Matches the existing non-UI-parent behavior.
-
-    const float w =
-        parentRect.width * transform.size.scale.x + transform.size.offset.x;
-    const float h =
-        parentRect.height * transform.size.scale.y + transform.size.offset.y;
-    const float x = parentRect.x +
-                    parentRect.width * transform.position.scale.x +
-                    transform.position.offset.x - w * transform.anchor.scale.x;
-    const float y = parentRect.y +
-                    parentRect.height * transform.position.scale.y +
-                    transform.position.offset.y - h * transform.anchor.scale.y;
-
-    transform.parentAbsRect = parentRect;
-    transform.absoluteRect = {x, y, w, h};
-    transform.dirty = false;
-    return transform.absoluteRect;
-}
-
-namespace
-{
-    // No GetObject, no parent traversal, no recursive calls for the common
-    // 10,000-frame case. Every object is a direct child of the canvas and
-    // every entity has exactly one UIFrame; no other UI components exist.
-    bool
-    ApplyFlatFrameVisibility(Scene* scene, registry& registry)
+    void
+    GUISystem::Connect()
     {
+        auto& registry = scene->objects;
+        registry.on_update<ELEMENTS::UIFrame>().connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIButton>().connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UITextLabel>().connect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_update<ELEMENTS::UIImage>().connect<&GUISystem::OnUIUpdated>(*this);
+
+        registry.on_construct<ELEMENTS::UIFrame>().connect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_construct<ELEMENTS::UIButton>().connect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_construct<ELEMENTS::UITextLabel>().connect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_construct<ELEMENTS::UIImage>().connect<&GUISystem::OnUIUpdated>(
+            *this);
+
+        // Component removals are rare. Cleanup is cheaper than clearing every
+        // UIFrame in scenes that contain no UILists at all.
+        registry.on_destroy<ELEMENTS::UIList>().connect<&GUISystem::OnListDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIFrame>().connect<&GUISystem::OnFrameDestroyed>(*this);
+    }
+
+    void
+    GUISystem::Disconnect()
+    {
+        auto& registry = scene->objects;
+        registry.on_update<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_update<ELEMENTS::UIButton>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_update<ELEMENTS::UITextLabel>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_update<ELEMENTS::UIImage>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+
+        registry.on_construct<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_construct<ELEMENTS::UIButton>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+        registry.on_construct<ELEMENTS::UITextLabel>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_construct<ELEMENTS::UIImage>().disconnect<&GUISystem::OnUIUpdated>(
+            *this);
+
+        registry.on_destroy<ELEMENTS::UIList>().disconnect<&GUISystem::OnListDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnFrameDestroyed>(*this);
+    }
+
+    void
+    GUISystem::OnUIUpdated(entt::registry&, Object object)
+    {
+        MarkUIDirty(object);
+    }
+
+    Rectangle
+    GUISystem::ResolveUI(Object object, ETYPES::UITransform& transform)
+    {
+        if (object == scene->root)
+        {
+            const Rectangle rect = CanvasRect(scene);
+            transform.parentAbsRect = rect;
+            transform.absoluteRect = rect;
+            transform.dirty = false;
+            return rect;
+        }
+
+        // Most of the work in a static scene finishes here.
+        if (!transform.dirty)
+            return transform.absoluteRect;
+
+        const auto* node = scene->GetObject(object);
+        if (!node)
+            return {};
+
+        Rectangle parentRect{};
+        if (node->parent == scene->root || node->parent == entt::null)
+            parentRect = CanvasRect(scene);
+        else if (auto* parentTransform = ELEMENTS::GetUITransform(scene, node->parent))
+            parentRect = ResolveUI(node->parent, *parentTransform);
+        else
+            return {}; // Matches the existing non-UI-parent behavior.
+
+        const float w =
+            parentRect.width * transform.size.scale.x + transform.size.offset.x;
+        const float h = parentRect.height * transform.size.scale.y +
+                        transform.size.offset.y;
+        const float x =
+            parentRect.x + parentRect.width * transform.position.scale.x +
+            transform.position.offset.x - w * transform.anchor.scale.x;
+        const float y =
+            parentRect.y + parentRect.height * transform.position.scale.y +
+            transform.position.offset.y - h * transform.anchor.scale.y;
+
+        transform.parentAbsRect = parentRect;
+        transform.absoluteRect = {x, y, w, h};
+        transform.dirty = false;
+        return transform.absoluteRect;
+    }
+
+    bool
+    GUISystem::ApplyFlatFrameVisibility()
+    {
+        auto& registry = scene->objects;
         const auto* root = scene->GetObject(scene->root);
         if (!root)
             return false;
 
-        const size_t count = root->children.size() + 1;
+        const std::size_t count = root->children.size() + 1;
         if (registry.storage<ObjectData>().size() != count ||
-            registry.storage<UIFrame>().size() != count ||
-            !registry.storage<UIButton>().empty() ||
-            !registry.storage<UITextLabel>().empty() ||
-            !registry.storage<UIImage>().empty() ||
-            !registry.storage<UIList>().empty())
+            registry.storage<ELEMENTS::UIFrame>().size() != count ||
+            !registry.storage<ELEMENTS::UIButton>().empty() ||
+            !registry.storage<ELEMENTS::UITextLabel>().empty() ||
+            !registry.storage<ELEMENTS::UIImage>().empty() ||
+            !registry.storage<ELEMENTS::UIList>().empty())
             return false;
 
-        const auto* rootFrame = registry.try_get<UIFrame>(scene->root);
+        const auto* rootFrame = registry.try_get<ELEMENTS::UIFrame>(scene->root);
         if (!rootFrame)
             return false;
 
-        const bool parentVisible = isRenderableVisible(rootFrame->renderable);
+        const bool parentVisible = EUTIL::isRenderableVisible(rootFrame->renderable);
 
-        for (auto [entity, frame] : registry.view<UIFrame>().each())
+        for (auto [entity, frame] : registry.view<ELEMENTS::UIFrame>().each())
         {
             if (entity == scene->root)
                 continue;
@@ -351,361 +284,370 @@ namespace
     }
 
     void
-    ResolveDirtyTransforms(Scene* scene, registry& registry)
+    GUISystem::ResolveDirtyTransforms()
     {
+        auto& registry = scene->objects;
         // Iterate tightly packed component pools. Only dirty UI elements
         // incur hierarchy lookups, parent recursion, or calculations.
-        for (auto [entity, frame] : registry.view<UIFrame>().each())
+        for (auto [entity, frame] : registry.view<ELEMENTS::UIFrame>().each())
             if (frame.transform.dirty)
-                ResolveUI(scene, registry, entity, frame.transform);
+                ResolveUI(entity, frame.transform);
 
-        for (auto [entity, button] : registry.view<UIButton>().each())
+        for (auto [entity, button] : registry.view<ELEMENTS::UIButton>().each())
             if (button.bounds.dirty)
-                ResolveUI(scene, registry, entity, button.bounds);
+                ResolveUI(entity, button.bounds);
 
-        for (auto [entity, text] : registry.view<UITextLabel>().each())
+        for (auto [entity, text] : registry.view<ELEMENTS::UITextLabel>().each())
             if (text.frame.transform.dirty)
-                ResolveUI(scene, registry, entity, text.frame.transform);
+                ResolveUI(entity, text.frame.transform);
 
-        for (auto [entity, image] : registry.view<UIImage>().each())
+        for (auto [entity, image] : registry.view<ELEMENTS::UIImage>().each())
             if (image.transform.dirty)
-                ResolveUI(scene, registry, entity, image.transform);
-    }
-} // namespace
-
-void
-ApplyUIVisibility(Scene* scene, registry& registry, Object entity,
-                  bool parentVisible, bool hasParent)
-{
-    const auto* node = scene->GetObject(entity);
-    if (!node)
-        return;
-
-    ApplyInheritedVisibility(registry, entity,
-                             hasParent ? parentVisible : true);
-
-    const bool visible = IsUIEntity(registry, entity)
-                             ? GetUIVisible(registry, entity)
-                             : parentVisible;
-
-    for (const auto& [index, child] : node->children)
-        ApplyUIVisibility(scene, registry, child, visible, true);
-}
-
-void
-ApplyUIVisibilityHierarchy(Scene* scene, registry& registry)
-{
-    if (!ApplyFlatFrameVisibility(scene, registry))
-        ApplyUIVisibility(scene, registry, scene->root, true, false);
-}
-
-Vector2
-GetUIListScrollSize(const UIList& list, const Rectangle& listRect)
-{
-    return FrameVectorToVec2(list.scrollSize,
-                             {listRect.width, listRect.height});
-}
-
-Vector2
-GetUIListElementSize(const UIList& list, const Rectangle& listRect)
-{
-    const Vector2 scroll = GetUIListScrollSize(list, listRect);
-    return FrameVectorToVec2(list.displaySize, scroll);
-}
-
-Rectangle
-ResolveUITransform(const UITransform& transform, const Rectangle& parentRect)
-{
-    const float w =
-        parentRect.width * transform.size.scale.x + transform.size.offset.x;
-    const float h =
-        parentRect.height * transform.size.scale.y + transform.size.offset.y;
-    return {parentRect.x + parentRect.width * transform.position.scale.x +
-                transform.position.offset.x - w * transform.anchor.scale.x,
-            parentRect.y + parentRect.height * transform.position.scale.y +
-                transform.position.offset.y - h * transform.anchor.scale.y,
-            w, h};
-}
-
-void
-GUISystem::ResetInUIList()
-{
-    // Important: RenderSystem also calls this in the supplied implementation.
-    // For the flat stress test, both calls now return in O(1).
-    if (scene->objects.storage<UIList>().empty())
-        return;
-    ClearAllListFlags(scene->objects);
-}
-
-float
-GetUIListSpacing(const UIList& list, size_t elementCount, float elementLength,
-                 float contentLength)
-{
-    if (!elementCount)
-        return 0.0f;
-
-    const float free = max(
-        0.0f, contentLength - static_cast<float>(elementCount) * elementLength);
-
-    switch (list.spreading)
-    {
-    case UIListSpreading::EVENLY:
-        return free / static_cast<float>(elementCount + 1);
-    case UIListSpreading::DISTANCING:
-        return elementCount > 1 ? free / static_cast<float>(elementCount - 1)
-                                : 0.0f;
-    default:
-        return 0.0f;
-    }
-}
-
-float
-GetUIListStartOffset(const UIList& list, size_t elementCount,
-                     float elementLength, float contentLength, float spacing)
-{
-    if (!elementCount)
-        return 0.0f;
-
-    const float free = max(
-        0.0f, contentLength - static_cast<float>(elementCount) * elementLength);
-
-    switch (list.spreading)
-    {
-    case UIListSpreading::BUNCH_MIDDLE:
-        return free * 0.5f;
-    case UIListSpreading::BUNCH_END:
-        return free;
-    case UIListSpreading::EVENLY:
-        return spacing;
-    default:
-        return 0.0f;
-    }
-}
-
-namespace
-{
-    // UIList gives each child a slot. Returns whether the absolute rectangle
-    // changed; descendants only need invalidation in that case.
-    bool
-    AssignListRect(UITransform& transform, const Rectangle& slot)
-    {
-        const Rectangle rect = ResolveUITransform(transform, slot);
-        const bool changed = !SameRect(transform.absoluteRect, rect) ||
-                             !SameRect(transform.parentAbsRect, slot);
-        transform.parentAbsRect = slot;
-        transform.absoluteRect = rect;
-        transform.dirty = false;
-        return changed;
-    }
-} // namespace
-
-void
-ArrangeUIList(Scene* scene, registry& registry, entity listEntity)
-{
-    auto* list = registry.try_get<UIList>(listEntity);
-    auto* frame = registry.try_get<UIFrame>(listEntity);
-    const auto* node = scene->GetObject(listEntity);
-    if (!list || !frame || !node)
-        return;
-
-    const Rectangle viewport = frame->transform.absoluteRect;
-    const Vector2 scrollSize = GetUIListScrollSize(*list, viewport);
-    const Vector2 cellSize = FrameVectorToVec2(list->displaySize, scrollSize);
-    const bool vertical = list->settings.direction == Axis2D::VERTICAL;
-    const float cellLength = vertical ? cellSize.y : cellSize.x;
-    const float contentLength = vertical ? scrollSize.y : scrollSize.x;
-    const size_t count = node->children.size();
-    const float spacing =
-        GetUIListSpacing(*list, count, cellLength, contentLength);
-    const float start =
-        GetUIListStartOffset(*list, count, cellLength, contentLength, spacing);
-
-    size_t ordinal = 0;
-    for (const auto& [index, child] : node->children)
-    {
-        Rectangle slot{viewport.x, viewport.y, cellSize.x, cellSize.y};
-        const float offset =
-            start + static_cast<float>(ordinal++) * (cellLength + spacing) -
-            list->scrollOffset;
-        if (vertical)
-            slot.y += offset;
-        else
-            slot.x += offset;
-
-        const bool inViewport = CheckCollisionRecs(slot, viewport);
-        bool moved = false;
-
-        if (auto* p = registry.try_get<UIFrame>(child))
-        {
-            p->renderable.inUIList = true;
-            moved |= AssignListRect(p->transform, slot);
-        }
-        if (auto* p = registry.try_get<UIButton>(child))
-        {
-            p->inUIList = true;
-            moved |= AssignListRect(p->bounds, slot);
-        }
-        if (auto* p = registry.try_get<UITextLabel>(child))
-        {
-            p->frame.renderable.inUIList = true;
-            moved |= AssignListRect(p->frame.transform, slot);
-        }
-        if (auto* p = registry.try_get<UIImage>(child))
-        {
-            p->sprite.renderable.inUIList = true;
-            moved |= AssignListRect(p->transform, slot);
-        }
-
-        AssignListVisibility(registry, child, inViewport);
-
-        // The new child rectangle changes the coordinate system for its
-        // descendants. Recompute only if the slot/rectangle has moved.
-        if (moved)
-            InvalidateDescendants(scene, registry, child);
+                ResolveUI(entity, image.transform);
     }
 
-    // Nested lists use their newly assigned rectangles, not the values
-    // computed before their parent list was arranged.
-    for (const auto& [index, child] : node->children)
+    void
+    GUISystem::ApplyUIVisibility(Object object, bool parentVisible, bool hasParent)
     {
-        if (registry.all_of<UIList, UIFrame>(child))
-            ArrangeUIList(scene, registry, child);
-    }
-}
-
-void
-ArrangeUIListElements(Scene* scene, registry& registry)
-{
-    auto lists = registry.view<UIList, UIFrame>();
-    for (auto [entity, list, frame] : lists.each())
-    {
-        const auto* node = scene->GetObject(entity);
+        const auto* node = scene->GetObject(object);
         if (!node)
-            continue;
-        // Nested lists are processed recursively by their parent list.
-        if (node->parent != null &&
-            registry.all_of<UIList, UIFrame>(node->parent))
-            continue;
-        ArrangeUIList(scene, registry, entity);
+            return;
+
+        ApplyInheritedVisibility(object, hasParent ? parentVisible : true);
+
+        const bool visible =
+            ELEMENTS::isUIObject(scene, object) ? ELEMENTS::GetUIVisible(scene, object) : parentVisible;
+
+        for (const auto& [index, child] : node->children)
+            ApplyUIVisibility(child, visible, true);
     }
-}
 
-void
-HandleButtonInputs(Scene* scene, registry& registry)
-{
-    auto buttons = registry.view<UIButton>();
-    if (buttons.begin() == buttons.end())
-        return;
-
-    const Vector2 mouse =
-        GetMouseInViewportSpace(scene->world->window.logical_resolution);
-    const bool left = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
-    const bool right = IsMouseButtonPressed(MOUSE_RIGHT_BUTTON);
-    const bool middle = IsMouseButtonPressed(MOUSE_MIDDLE_BUTTON);
-
-    for (auto [entity, button] : buttons.each())
+    void
+    GUISystem::ApplyUIVisibilityHierarchy()
     {
-        if (!isUIButtonActive(button))
-            continue;
+        if (!ApplyFlatFrameVisibility())
+            ApplyUIVisibility(scene->root, true, false);
+    }
 
-        const bool hovered =
-            CheckCollisionPointRec(mouse, button.bounds.absoluteRect);
-        if (hovered)
+    Vector2
+    GetUIListScrollSize(const ELEMENTS::UIList& list, const Rectangle& listRect)
+    {
+        return EUTIL::FrameVectorToVec2(list.scrollSize,
+                                 {listRect.width, listRect.height});
+    }
+
+    Vector2
+    GetUIListElementSize(const ELEMENTS::UIList& list,
+                         const Rectangle& listRect)
+    {
+        const Vector2 scroll = GetUIListScrollSize(list, listRect);
+        return EUTIL::FrameVectorToVec2(list.displaySize, scroll);
+    }
+
+    Rectangle
+    ResolveUITransform(const ETYPES::UITransform& transform,
+                       const Rectangle& parentRect)
+    {
+        const float w =
+            parentRect.width * transform.size.scale.x + transform.size.offset.x;
+        const float h = parentRect.height * transform.size.scale.y +
+                        transform.size.offset.y;
+        return {parentRect.x + parentRect.width * transform.position.scale.x +
+                    transform.position.offset.x - w * transform.anchor.scale.x,
+                parentRect.y + parentRect.height * transform.position.scale.y +
+                    transform.position.offset.y - h * transform.anchor.scale.y,
+                w, h};
+    }
+
+    void
+    GUISystem::ResetInUIList()
+    {
+        // Important: RenderSystem also calls this in the supplied
+        // implementation. For the flat stress test, both calls now return in
+        // O(1).
+        if (scene->objects.storage<ELEMENTS::UIList>().empty())
+            return;
+        ClearAllListFlags();
+    }
+
+    float
+    GetUIListSpacing(const ELEMENTS::UIList& list, std::size_t elementCount,
+                     float elementLength, float contentLength)
+    {
+        if (!elementCount)
+            return 0.0f;
+
+        const float free =
+            std::max(0.0f, contentLength - static_cast<float>(elementCount) *
+                                               elementLength);
+
+        switch (list.spreading)
         {
-            if (left)
+        case ETYPES::UIListSpreading::EVENLY:
+            return free / static_cast<float>(elementCount + 1);
+        case ETYPES::UIListSpreading::DISTANCING:
+            return elementCount > 1
+                       ? free / static_cast<float>(elementCount - 1)
+                       : 0.0f;
+        default:
+            return 0.0f;
+        }
+    }
+
+    float
+    GetUIListStartOffset(const ELEMENTS::UIList& list, std::size_t elementCount,
+                         float elementLength, float contentLength,
+                         float spacing)
+    {
+        if (!elementCount)
+            return 0.0f;
+
+        const float free =
+            std::max(0.0f, contentLength - static_cast<float>(elementCount) *
+                                               elementLength);
+
+        switch (list.spreading)
+        {
+        case ETYPES::UIListSpreading::BUNCH_MIDDLE:
+            return free * 0.5f;
+        case ETYPES::UIListSpreading::BUNCH_END:
+            return free;
+        case ETYPES::UIListSpreading::EVENLY:
+            return spacing;
+        default:
+            return 0.0f;
+        }
+    }
+
+    namespace
+    {
+        // UIList gives each child a slot. Returns whether the absolute
+        // rectangle changed; descendants only need invalidation in that case.
+        bool
+        AssignListRect(ETYPES::UITransform& transform, const Rectangle& slot)
+        {
+            const Rectangle rect = ResolveUITransform(transform, slot);
+            const bool changed = !EUTIL::RectEquals(transform.absoluteRect, rect) ||
+                                 !EUTIL::RectEquals(transform.parentAbsRect, slot);
+            transform.parentAbsRect = slot;
+            transform.absoluteRect = rect;
+            transform.dirty = false;
+            return changed;
+        }
+    } // namespace
+
+    void
+    GUISystem::ArrangeUIList(Object listObject)
+    {
+        auto& registry = scene->objects;
+        auto* list = registry.try_get<ELEMENTS::UIList>(listObject);
+        auto* frame = registry.try_get<ELEMENTS::UIFrame>(listObject);
+        const auto* node = scene->GetObject(listObject);
+        if (!list || !frame || !node)
+            return;
+
+        const Rectangle viewport = frame->transform.absoluteRect;
+        const Vector2 scrollSize = GetUIListScrollSize(*list, viewport);
+        const Vector2 cellSize =
+            EUTIL::FrameVectorToVec2(list->displaySize, scrollSize);
+        const bool vertical = list->settings.direction == ETYPES::Axis2D::VERTICAL;
+        const float cellLength = vertical ? cellSize.y : cellSize.x;
+        const float contentLength = vertical ? scrollSize.y : scrollSize.x;
+        const std::size_t count = node->children.size();
+        const float spacing =
+            GetUIListSpacing(*list, count, cellLength, contentLength);
+        const float start = GetUIListStartOffset(*list, count, cellLength,
+                                                 contentLength, spacing);
+
+        std::size_t ordinal = 0;
+        for (const auto& [index, child] : node->children)
+        {
+            Rectangle slot{viewport.x, viewport.y, cellSize.x, cellSize.y};
+            const float offset =
+                start + static_cast<float>(ordinal++) * (cellLength + spacing) -
+                list->scrollOffset;
+            if (vertical)
+                slot.y += offset;
+            else
+                slot.x += offset;
+
+            const bool inViewport = CheckCollisionRecs(slot, viewport);
+            bool moved = false;
+
+            if (auto* p = registry.try_get<ELEMENTS::UIFrame>(child))
             {
-                auto eventName =
-                    GET_FORMER_HASHED(button.eventCallbacks.leftClick);
-                cout << "firing event: " << eventName << '\n';
-                EventRegistry::Fire(scene, button.eventCallbacks.leftClick,
+                p->renderable.inUIList = true;
+                moved |= AssignListRect(p->transform, slot);
+            }
+            if (auto* p = registry.try_get<ELEMENTS::UIButton>(child))
+            {
+                p->inUIList = true;
+                moved |= AssignListRect(p->bounds, slot);
+            }
+            if (auto* p = registry.try_get<ELEMENTS::UITextLabel>(child))
+            {
+                p->frame.renderable.inUIList = true;
+                moved |= AssignListRect(p->frame.transform, slot);
+            }
+            if (auto* p = registry.try_get<ELEMENTS::UIImage>(child))
+            {
+                p->sprite.renderable.inUIList = true;
+                moved |= AssignListRect(p->transform, slot);
+            }
+
+            AssignListVisibility(child, inViewport);
+
+            // The new child rectangle changes the coordinate system for its
+            // descendants. Recompute only if the slot/rectangle has moved.
+            if (moved)
+                InvalidateDescendants(child);
+        }
+
+        // Nested lists use their newly assigned rectangles, not the values
+        // computed before their parent list was arranged.
+        for (const auto& [index, child] : node->children)
+        {
+            if (registry.all_of<ELEMENTS::UIList, ELEMENTS::UIFrame>(child))
+                ArrangeUIList(child);
+        }
+    }
+
+    void
+    GUISystem::ArrangeUIListElements()
+    {
+        auto& registry = scene->objects;
+        auto lists = registry.view<ELEMENTS::UIList, ELEMENTS::UIFrame>();
+        for (auto [entity, list, frame] : lists.each())
+        {
+            const auto* node = scene->GetObject(entity);
+            if (!node)
+                continue;
+            // Nested lists are processed recursively by their parent list.
+            if (node->parent != entt::null &&
+                registry.all_of<ELEMENTS::UIList, ELEMENTS::UIFrame>(node->parent))
+                continue;
+            ArrangeUIList(entity);
+        }
+    }
+
+    void
+    GUISystem::HandleButtonInputs()
+    {
+        auto& registry = scene->objects;
+        auto buttons = registry.view<ELEMENTS::UIButton>();
+        if (buttons.begin() == buttons.end())
+            return;
+
+        const Vector2 mouse = EUTIL::GetMouseInViewportSpace(
+            scene->world->window.logical_resolution);
+        const bool left = IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
+        const bool right = IsMouseButtonPressed(MOUSE_RIGHT_BUTTON);
+        const bool middle = IsMouseButtonPressed(MOUSE_MIDDLE_BUTTON);
+
+        for (auto [entity, button] : buttons.each())
+        {
+            if (!ELEMENTS::isUIButtonActive(button))
+                continue;
+
+            const bool hovered =
+                CheckCollisionPointRec(mouse, button.bounds.absoluteRect);
+            if (hovered)
+            {
+                if (left)
+                {
+                    EventRegistry::Fire(scene, button.eventCallbacks.leftClick,
+                                        entity);
+                }
+                if (right)
+                    EventRegistry::Fire(scene, button.eventCallbacks.rightClick,
+                                        entity);
+                if (middle)
+                    EventRegistry::Fire(
+                        scene, button.eventCallbacks.middleClick, entity);
+                if (!button.mouseHovering)
+                    EventRegistry::Fire(scene, button.eventCallbacks.mouseEnter,
+                                        entity);
+
+                button.mouseHovering = true;
+                EventRegistry::Fire(scene, button.eventCallbacks.mouseHover,
                                     entity);
             }
-            if (right)
-                EventRegistry::Fire(scene, button.eventCallbacks.rightClick,
-                                    entity);
-            if (middle)
-                EventRegistry::Fire(scene, button.eventCallbacks.middleClick,
-                                    entity);
-            if (!button.mouseHovering)
-                EventRegistry::Fire(scene, button.eventCallbacks.mouseEnter,
-                                    entity);
-
-            button.mouseHovering = true;
-            EventRegistry::Fire(scene, button.eventCallbacks.mouseHover,
-                                entity);
+            else
+            {
+                if (button.mouseHovering)
+                    EventRegistry::Fire(scene, button.eventCallbacks.mouseExit,
+                                        entity);
+                button.mouseHovering = false;
+            }
         }
-        else
+    }
+
+    void
+    GUISystem::HandleUIListScroll(float deltaTime)
+    {
+        auto& registry = scene->objects;
+        const float wheel = GetMouseWheelMove();
+        if (wheel == 0.0f)
+            return;
+
+        const Vector2 mouse = EUTIL::GetMouseInViewportSpace(
+            scene->world->window.logical_resolution);
+        for (auto [entity, list, frame] :
+             registry.view<ELEMENTS::UIList, ELEMENTS::UIFrame>().each())
         {
-            if (button.mouseHovering)
-                EventRegistry::Fire(scene, button.eventCallbacks.mouseExit,
-                                    entity);
-            button.mouseHovering = false;
+            const Rectangle viewport = frame.transform.absoluteRect;
+            if (!CheckCollisionPointRec(mouse, viewport))
+                continue;
+
+            const Vector2 content = GetUIListScrollSize(list, viewport);
+            const bool vertical = list.settings.direction == ETYPES::Axis2D::VERTICAL;
+            const float maxScroll =
+                std::max(0.0f, vertical ? content.y - viewport.height
+                                        : content.x - viewport.width);
+
+            list.scrollOffset = std::clamp(
+                list.scrollOffset -
+                    wheel * list.settings.scrollSpeed * deltaTime * 1000.0f,
+                0.0f, maxScroll);
         }
     }
-}
 
-void
-HandleUIListScroll(float deltaTime, Scene* scene, registry& registry)
-{
-    const float wheel = GetMouseWheelMove();
-    if (wheel == 0.0f)
-        return;
-
-    const Vector2 mouse =
-        GetMouseInViewportSpace(scene->world->window.logical_resolution);
-    for (auto [entity, list, frame] : registry.view<UIList, UIFrame>().each())
+    void
+    GUISystem::Update(float deltaTime)
     {
-        const Rectangle viewport = frame.transform.absoluteRect;
-        if (!CheckCollisionPointRec(mouse, viewport))
-            continue;
+        auto& registry = scene->objects;
+        const Rectangle viewport = CanvasRect(scene);
+        const Object root = scene->root;
+        auto* rootFrame = registry.try_get<ELEMENTS::UIFrame>(root);
+        if (!rootFrame)
+            rootFrame = &scene->AddElement<ELEMENTS::UIFrame>(root);
 
-        const Vector2 content = GetUIListScrollSize(list, viewport);
-        const bool vertical = list.settings.direction == Axis2D::VERTICAL;
-        const float maxScroll =
-            max(0.0f, vertical ? content.y - viewport.height
-                               : content.x - viewport.width);
+        if (!EUTIL::RectEquals(rootFrame->transform.absoluteRect, viewport))
+            MarkUIDirty(root);
 
-        list.scrollOffset =
-            clamp(list.scrollOffset -
-                      wheel * list.settings.scrollSpeed * deltaTime * 1000.0f,
-                  0.0f, maxScroll);
+        rootFrame->transform.size.offset = {viewport.width, viewport.height};
+        rootFrame->transform.parentAbsRect = viewport;
+        rootFrame->transform.absoluteRect = viewport;
+        rootFrame->transform.dirty = false;
+        rootFrame->renderable.isScreenSpace = true;
+        rootFrame->renderable.inheritsUI = true;
+
+        // Empty UIList storage is a very common (and very cheap) fast path.
+        const bool hasLists = !registry.storage<ELEMENTS::UIList>().empty();
+        if (hasLists)
+            ResetInUIList();
+
+        ResolveDirtyTransforms();
+
+        if (hasLists)
+        {
+            HandleUIListScroll(deltaTime);
+            ArrangeUIListElements();
+            // List placement can invalidate transforms of nested non-list UI.
+            ResolveDirtyTransforms();
+        }
+
+        ApplyUIVisibilityHierarchy();
+        HandleButtonInputs();
     }
-}
-
-void
-GUISystem::Update(float deltaTime, registry& registry)
-{
-    const Rectangle viewport = CanvasRect(scene);
-    const Object root = scene->root;
-    auto* rootFrame = registry.try_get<UIFrame>(root);
-    if (!rootFrame)
-        rootFrame = &scene->AddElement<UIFrame>(root);
-
-    if (!SameRect(rootFrame->transform.absoluteRect, viewport))
-        MarkUIDirty(scene, registry, root);
-
-    rootFrame->transform.size.offset = {viewport.width, viewport.height};
-    rootFrame->transform.parentAbsRect = viewport;
-    rootFrame->transform.absoluteRect = viewport;
-    rootFrame->transform.dirty = false;
-    rootFrame->renderable.isScreenSpace = true;
-    rootFrame->renderable.inheritsUI = true;
-
-    // Empty UIList storage is a very common (and very cheap) fast path.
-    const bool hasLists = !registry.storage<UIList>().empty();
-    if (hasLists)
-        ResetInUIList();
-
-    ResolveDirtyTransforms(scene, registry);
-
-    if (hasLists)
-    {
-        HandleUIListScroll(deltaTime, scene, registry);
-        ArrangeUIListElements(scene, registry);
-        // List placement can invalidate transforms of nested non-list UI.
-        ResolveDirtyTransforms(scene, registry);
-    }
-
-    ApplyUIVisibilityHierarchy(scene, registry);
-    HandleButtonInputs(scene, registry);
-}
+} // namespace lapCore::SYSTEMS

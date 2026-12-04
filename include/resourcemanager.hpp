@@ -26,17 +26,17 @@ namespace lapCore
 
     template <typename T> struct AssetData
     {
-        AssetData();
-        AssetData(T a, string p) : asset(a), path(p) {}
+        AssetData() = default;
+        AssetData(T a, std::string p) : asset(a), path(p) {}
 
-        T asset;
-        string path;
+        T asset{};
+        std::string path;
     };
 
     template <typename T> class AssetStorage : public IAssetStorage
     {
     public:
-        using Deleter = function<void(T&)>;
+        using Deleter = std::function<void(T&)>;
 
         AssetStorage(Deleter deleter = nullptr) : deleter(deleter) {}
 
@@ -45,10 +45,10 @@ namespace lapCore
             UnloadAll();
         }
 
-        id_type
-        Load(hashed_string name, AssetData<T> asset)
+        entt::id_type
+        Load(entt::hashed_string name, AssetData<T> asset)
         {
-            id_type id = name.value();
+            entt::id_type id = name.value();
 
             auto [it, inserted] = assets.emplace(id, asset);
 
@@ -65,8 +65,8 @@ namespace lapCore
             return id;
         }
 
-        string
-        GetName(id_type id) const
+        std::string
+        GetName(entt::id_type id) const
         {
             auto it = reverseLookup.find(id);
             if (it != reverseLookup.end())
@@ -75,14 +75,14 @@ namespace lapCore
         }
 
         void
-        Unload(id_type id)
+        Unload(entt::id_type id)
         {
             auto assetIt = assets.find(id);
             if (assetIt == assets.end())
                 return;
 
             if (deleter)
-                deleter(assetIt->second);
+                deleter(assetIt->second.asset);
 
             auto reverseIt = reverseLookup.find(id);
             if (reverseIt != reverseLookup.end())
@@ -105,7 +105,7 @@ namespace lapCore
         }
 
         AssetData<T>*
-        TryGet(id_type id)
+        TryGet(entt::id_type id)
         {
             auto it = assets.find(id);
             if (it == assets.end())
@@ -115,7 +115,7 @@ namespace lapCore
         }
 
         const AssetData<T>*
-        TryGet(id_type id) const
+        TryGet(entt::id_type id) const
         {
             auto it = assets.find(id);
             if (it == assets.end())
@@ -125,7 +125,7 @@ namespace lapCore
         }
 
         AssetData<T>&
-        Get(id_type id)
+        Get(entt::id_type id)
         {
             AssetData<T>* asset = TryGet(id);
             assert(asset && "Asset not found");
@@ -133,7 +133,7 @@ namespace lapCore
         }
 
         const AssetData<T>&
-        Get(id_type id) const
+        Get(entt::id_type id) const
         {
             const AssetData<T>* asset = TryGet(id);
             assert(asset && "Asset not found");
@@ -146,7 +146,7 @@ namespace lapCore
          * @return The asset value of AssetData<T>
          */
         T*
-        GetAsset(id_type id)
+        GetAsset(entt::id_type id)
         {
             auto assetData = TryGet(id);
             if (!assetData)
@@ -158,11 +158,11 @@ namespace lapCore
         /**
          * @brief Attempts to find the data of a given id and returns its path
          * value
-         * @param id The hash ID of the asset data's name, id_type
+         * @param id The hash ID of the asset data's name, entt::id_type
          * @return The path string of AssetData<T>
          */
-        string
-        GetPath(id_type id)
+        std::string
+        GetPath(entt::id_type id)
         {
             auto assetData = TryGet(id);
             if (!assetData)
@@ -172,26 +172,26 @@ namespace lapCore
         }
 
         bool
-        Has(id_type id) const
+        Has(entt::id_type id) const
         {
             return assets.find(id) != assets.end();
         }
 
-        unordered_map<id_type, AssetData<T>>&
+        std::unordered_map<entt::id_type, AssetData<T>>&
         GetAssets()
         {
             return assets;
         }
 
-        const unordered_map<id_type, AssetData<T>>&
+        const std::unordered_map<entt::id_type, AssetData<T>>&
         GetAssets() const
         {
             return assets;
         }
 
     private:
-        unordered_map<id_type, AssetData<T>> assets;
-        unordered_map<id_type, string> reverseLookup;
+        std::unordered_map<entt::id_type, AssetData<T>> assets;
+        std::unordered_map<entt::id_type, std::string> reverseLookup;
 
         Deleter deleter;
     };
@@ -230,16 +230,17 @@ namespace lapCore
         AssetStorage<Tileset> tilesets{[](Tileset& tileset)
                                        { tileset.Unload(); }};
 
-        unordered_map<id_type, unique_ptr<IAssetStorage>> others;
+        std::unordered_map<entt::id_type, std::unique_ptr<IAssetStorage>>
+            others;
 
         template <typename T>
         AssetStorage<T>*
-        AddStorageToOthers(id_type id, function<void(T&)> deleter)
+        AddStorageToOthers(entt::id_type id, std::function<void(T&)> deleter)
         {
             if (others.contains(id))
                 return nullptr;
 
-            auto storage = make_unique<AssetStorage<T>>(deleter);
+            auto storage = std::make_unique<AssetStorage<T>>(deleter);
 
             auto* storagePointer = storage.get();
 
@@ -250,7 +251,7 @@ namespace lapCore
 
         template <typename T>
         AssetStorage<T>*
-        GetStorageFromOthers(id_type id)
+        GetStorageFromOthers(entt::id_type id)
         {
             auto it = others.find(id);
             if (it == others.end())

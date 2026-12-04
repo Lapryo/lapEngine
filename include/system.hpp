@@ -1,6 +1,9 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <entt/entt.hpp>
+#include <string>
 
 namespace lapCore
 {
@@ -12,11 +15,11 @@ namespace lapCore
         System(unsigned int order, Scene* scene) : order(order), scene(scene) {}
         virtual ~System() = default;
         virtual void
-        Update(float deltaTime, registry& reg) = 0;
-        virtual string
+        Update(float deltaTime) = 0;
+        virtual std::string
         GetName() const = 0;
         virtual void
-        Disconnect(registry&)
+        Disconnect()
         {
         } // Remove EnTT callbacks before teardown.
 

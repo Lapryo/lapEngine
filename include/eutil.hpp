@@ -1,20 +1,31 @@
 #pragma once
 
-#include <raylib.h>
+#include "types.hpp"
+
 #include <nlohmann/json.hpp>
+#if LAP_USE_BOX2D
 #include <box2d/box2d.h>
+#endif
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/vector.hpp>
 
 #include <entt/entt.hpp>
 
-#include <vector>
 #include <string>
+#include <filesystem>
+#include <map>
+#include <climits>
+#include <cmath>
+#include <stdexcept>
+#include <utility>
 #include <unordered_map>
 #include <fstream>
 
+#include "etypes.hpp"
+
 namespace lapCore
 {
+
     inline std::unordered_map<entt::id_type, std::string> hashRegistry;
 
     inline entt::hashed_string
@@ -73,7 +84,7 @@ namespace lapCore
         return 0;
     }
 
-#define DEBUG_LEVEL DebugLevel::HIGH
+
 
     namespace EUTIL
     {
@@ -88,156 +99,6 @@ namespace lapCore
             constexpr const char* _CYAN = "\033[36m";
             constexpr const char* _WHITE = "\033[37m";
         } // namespace Console
-
-        enum class Axis2D
-        {
-            HORIZONTAL,
-            VERTICAL
-        };
-
-        enum class HorizontalAlignment
-        {
-            LEFT,
-            MIDDLE,
-            RIGHT
-        };
-
-        enum class VerticalAlignment
-        {
-            TOP,
-            MIDDLE,
-            BOTTOM
-        };
-
-        struct Alignment
-        {
-            HorizontalAlignment horizontal{HorizontalAlignment::LEFT};
-            VerticalAlignment vertical{VerticalAlignment::TOP};
-        };
-
-        enum class Direction2D
-        {
-            UP,
-            DOWN,
-            LEFT,
-            RIGHT
-        };
-
-        template <typename T> struct Range
-        {
-            T upper, lower;
-        };
-
-        struct ScrollSettings
-        {
-            bool freeMode{false};
-            Axis2D direction{Axis2D::HORIZONTAL};
-            bool allowHorizontalScrolling{true};
-            bool allowVerticalScrolling{true};
-            float scrollSpeed{1.f};
-        };
-
-        struct FrameVector
-        {
-            Vector2 scale{0.f, 0.f};
-            Vector2 offset{0.f, 0.f};
-        };
-
-        struct FrameRect // TODO: Needs JSON implementation
-        {
-            FrameVector position;
-            FrameVector size;
-        };
-
-        struct Padding
-        {
-            float top{0.f}, bottom{0.f}, left{0.f}, right{0.f};
-        };
-
-        enum class UIListSpreading
-        {
-            BUNCH_START,  // 1 - 2 - 3 --
-            BUNCH_MIDDLE, // - 1 - 2 - 3 -
-            BUNCH_END,    // -- 1 - 2 - 3
-            EVENLY,       // - 1 - 2 - 3 - .. NOT THE SAME AS BUNCH_MIDDLE,
-                          // ELEMENTS ARE DISTRIBUTED EQUALLY WITH SPACE ON
-                          // BOTH ENDS
-            DISTANCING    // 1 -- 2 -- 3
-        };
-
-        struct UITransform
-        {
-            // Should I store parent absolute position + size here?
-            Rectangle parentAbsRect;
-            Rectangle absoluteRect;
-
-            FrameVector position{};
-            FrameVector size{};
-            FrameVector anchor{};
-            float rotation{0.f};
-
-            bool dirty{true}; // If true, the parentAbsRect and absoluteRect
-                              // will be recalculated on the next update
-        };
-
-        struct Renderable
-        {
-            // Not to be changed, i mean you can, but it wont do anything,
-            // itll just be overwritten by the render system
-            Rectangle drawRect{0, 0, 0, 0};
-
-            int zlayer{0}, ySort{0};
-            bool isScreenSpace{false};
-            bool visible{true};
-            bool inheritedVisible{true};
-            bool listVisible{true};
-            Color tint{255, 255, 255, 255};
-
-            bool inheritsUI{false};
-
-            bool culling = true;
-
-            // Not serializable, only for runtime
-            bool inUIList{false};
-        };
-
-        struct Animated
-        {
-            bool active{true};
-            unsigned int index{0}, columns{0};
-            std::vector<float> frameTimes{0.f};
-        };
-
-        enum class DebugLevel
-        {
-            NONE,   // As the name suggests, nothing will be printed
-            LOW,    // Minimal debugging information (only errors)
-            MEDIUM, // Moderate debugging information (errors, warnings &
-                    // notices)
-            HIGH,   // Extensive debugging information, covers nearly
-                    // everything (errors, warnings, notices, info)
-        };
-
-        enum class LogType
-        {
-            INFO,
-            NOTICE,
-            WARNING,
-            ERROR
-        };
-
-        enum class SuccessType
-        {
-            SUCCESS,
-            PARTIAL,
-            FAILURE
-        };
-
-        enum class ShiftMode
-        {
-            CLUMPING,
-            SUBSEQUENT
-        };
 
         std::string
         ReadFileToString(const std::filesystem::path& filePath,
@@ -263,26 +124,43 @@ namespace lapCore
         GetMouseInViewportSpace(::Vector2 logicalResolution);
 
         Rectangle
-        UITransformToRect(UITransform transform, ::Vector2 logicalResolution);
+        UITransformToRect(ETYPES::UITransform transform,
+                          ::Vector2 logicalResolution);
         Vector2
-        FrameVectorToVec2(FrameVector vector, ::Vector2 logicalResolution);
+        FrameVectorToVec2(ETYPES::FrameVector vector,
+                          ::Vector2 logicalResolution);
+
+        inline float
+        CalculatePan(Vector2 direction)
+        {
+            float angle = atan2f(direction.y, direction.x);
+            return (cosf(angle) + 1.0f) * 0.5f;
+        }
 
         inline bool
-        isRenderableVisible(const Renderable& r)
+        isRenderableVisible(const ETYPES::Renderable& r)
         {
             return r.visible && r.inheritedVisible &&
                    (!r.inUIList || !r.inheritsUI || r.listVisible);
         }
 
+        inline bool
+        RectEquals(const Rectangle& a, const Rectangle& b)
+        {
+            return a.x == b.x && a.y == b.y && a.width == b.width &&
+                   a.height == b.height;
+        }
+
         void
-        dbgln(const std::string& message, LogType type = LogType::INFO);
+        dbgln(const std::string& message,
+              ETYPES::LogType type = ETYPES::LogType::INFO);
         void
         dbgln(const std::string& message, const char* colorCode,
-              LogType type = LogType::INFO);
+              ETYPES::LogType type = ETYPES::LogType::INFO);
 
         template <typename T>
         void
-        ShiftMap(std::map<unsigned int, T>& map, ShiftMode shiftMode,
+        ShiftMap(std::map<unsigned int, T>& map, ETYPES::ShiftMode shiftMode,
                  unsigned int pos, const T& replacementValue, bool right = true)
         {
             std::vector<unsigned int> keys;
@@ -294,16 +172,16 @@ namespace lapCore
 
                 for (auto it = map.lower_bound(pos); it != map.end(); ++it)
                 {
-                    if (shiftMode == Other::ShiftMode::CLUMPING &&
+                    if (shiftMode == ETYPES::ShiftMode::CLUMPING &&
                         it->first != expected)
                         break;
 
                     if (it->first == UINT_MAX)
-                        throw overflow_error("Cannot shift beyond UINT_MAX");
+                        throw std::overflow_error("Cannot shift beyond UINT_MAX");
 
                     keys.push_back(it->first);
 
-                    if (shiftMode == Other::ShiftMode::CLUMPING)
+                    if (shiftMode == ETYPES::ShiftMode::CLUMPING)
                         ++expected;
                 }
 
@@ -329,13 +207,13 @@ namespace lapCore
 
                 for (auto it = map.upper_bound(pos); it != map.end(); ++it)
                 {
-                    if (shiftMode == Other::ShiftMode::CLUMPING &&
+                    if (shiftMode == ETYPES::ShiftMode::CLUMPING &&
                         it->first != expected)
                         break;
 
                     keys.push_back(it->first);
 
-                    if (shiftMode == Other::ShiftMode::CLUMPING)
+                    if (shiftMode == ETYPES::ShiftMode::CLUMPING)
                         ++expected;
                 }
 
@@ -356,15 +234,15 @@ namespace lapCore
             std::ofstream stream(GetApplicationDirectory() + filePath,
                                  std::ios::binary);
 
-            dbgln("Saving to: " + filePath, Other::LogType::INFO);
-            dbgln("Stream open: " + to_string(stream.is_open()),
-                  Other::LogType::INFO);
-            dbgln("Stream good: " + to_string(stream.good()),
-                  Other::LogType::INFO);
+            dbgln("Saving to: " + filePath, ETYPES::LogType::INFO);
+            dbgln("Stream open: " + std::to_string(stream.is_open()),
+                  ETYPES::LogType::INFO);
+            dbgln("Stream good: " + std::to_string(stream.good()),
+                  ETYPES::LogType::INFO);
 
             if (!stream.is_open())
             {
-                throw runtime_error("Could not open save file: " + filePath);
+                throw std::runtime_error("Could not open save file: " + filePath);
             }
 
             cereal::BinaryOutputArchive archive(stream);
@@ -382,7 +260,7 @@ namespace lapCore
 
             if (!stream.is_open())
             {
-                throw runtime_error(
+                throw std::runtime_error(
                     "Failed to open file for binary deserialization");
             }
 
@@ -392,6 +270,7 @@ namespace lapCore
             return value;
         }
 
+#if LAP_USE_BOX2D
         namespace Convert
         {
             namespace Vec2
@@ -408,5 +287,7 @@ namespace lapCore
                 }
             } // namespace Vec2
         } // namespace Convert
+#endif
+
     } // namespace EUTIL
 } // namespace lapCore

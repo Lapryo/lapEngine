@@ -4,215 +4,220 @@
 #include <fstream>
 #include <sstream>
 
-string
-Functions::ReadFileToString(const filesystem::path& filePath, bool withPrefix)
+namespace lapCore::EUTIL
 {
-    string fullPath = withPrefix ? GetApplicationDirectory() + filePath.string()
-                                 : filePath.string();
-    ifstream file(fullPath);
-
-    if (!file.is_open())
+    std::string
+    ReadFileToString(const std::filesystem::path& filePath, bool withPrefix)
     {
-        cerr << "Failed.\n";
-        return "";
+        std::string fullPath =
+            withPrefix ? GetApplicationDirectory() + filePath.string()
+                       : filePath.string();
+        std::ifstream file(fullPath);
+
+        if (!file.is_open())
+        {
+            std::cerr << "Failed.\n";
+            return "";
+        }
+
+        std::stringstream buffer;
+        buffer << file.rdbuf();
+        file.close();
+
+        return buffer.str();
     }
 
-    stringstream buffer;
-    buffer << file.rdbuf();
-    file.close();
-
-    return buffer.str();
-}
-
-void
-Functions::WriteStringToFile(const string& filePath, const string& data)
-{
-    ofstream file(GetApplicationDirectory() + filePath);
-    if (!file.is_open())
+    void
+    WriteStringToFile(const std::string& filePath, const std::string& data)
     {
-        cerr << "Failed to open file for writing: " << filePath << "\n";
-        return;
+        std::ofstream file(GetApplicationDirectory() + filePath);
+        if (!file.is_open())
+        {
+            std::cerr << "Failed to open file for writing: " << filePath
+                      << "\n";
+            return;
+        }
+
+        file << data;
+        file.close();
     }
 
-    file << data;
-    file.close();
-}
-
-nlohmann::json
-Functions::ReadFileToJsonObject(const string& filePath, bool withPrefix)
-{
-    return nlohmann::json::parse(ReadFileToString(filePath, withPrefix));
-}
-
-bool
-Functions::IsPointInViewportSpace(Vector2 point, Vector2 logicalResolution,
-                                  Camera2D* camera)
-{
-    if (!camera)
+    nlohmann::json
+    ReadFileToJsonObject(const std::string& filePath, bool withPrefix)
     {
-        return point.x >= 0.0f && point.x < logicalResolution.x &&
-               point.y >= 0.0f && point.y < logicalResolution.y;
+        return nlohmann::json::parse(ReadFileToString(filePath, withPrefix));
     }
 
-    Vector2 topLeft = GetScreenToWorld2D({0.0f, 0.0f}, *camera);
-
-    Vector2 bottomRight =
-        GetScreenToWorld2D({logicalResolution.x, logicalResolution.y}, *camera);
-
-    return point.x >= topLeft.x && point.x < bottomRight.x &&
-           point.y >= topLeft.y && point.y < bottomRight.y;
-}
-
-bool
-Functions::IsRectangleInViewportSpace(Rectangle rect, Vector2 logicalResolution,
-                                      Camera2D* camera)
-{
-    Rectangle viewport = GetCameraViewport(logicalResolution, camera);
-
-    return CheckCollisionRecs(rect, viewport);
-}
-
-Rectangle
-Functions::GetCameraViewport(Vector2 logicalResolution, Camera2D* camera)
-{
-    if (!camera)
+    bool
+    IsPointInViewportSpace(::Vector2 point, ::Vector2 logicalResolution,
+                           Camera2D* camera)
     {
-        return {0.0f, 0.0f, logicalResolution.x, logicalResolution.y};
+        if (!camera)
+        {
+            return point.x >= 0.0f && point.x < logicalResolution.x &&
+                   point.y >= 0.0f && point.y < logicalResolution.y;
+        }
+
+        ::Vector2 topLeft = GetScreenToWorld2D({0.0f, 0.0f}, *camera);
+
+        ::Vector2 bottomRight = GetScreenToWorld2D(
+            {logicalResolution.x, logicalResolution.y}, *camera);
+
+        return point.x >= topLeft.x && point.x < bottomRight.x &&
+               point.y >= topLeft.y && point.y < bottomRight.y;
     }
 
-    float width = logicalResolution.x / camera->zoom;
-    float height = logicalResolution.y / camera->zoom;
-
-    float x = camera->target.x - camera->offset.x / camera->zoom;
-
-    float y = camera->target.y - camera->offset.y / camera->zoom;
-
-    return {x, y, width, height};
-}
-
-Vector2
-Functions::GetMouseInViewportSpace(Vector2 logicalResolution)
-{
-    Vector2 mouse = GetMousePosition();
-
-    float screenWidth = (float)GetScreenWidth();
-    float screenHeight = (float)GetScreenHeight();
-
-    float screenAspect = screenWidth / screenHeight;
-    float targetAspect = (float)logicalResolution.x / logicalResolution.y;
-
-    float scale;
-    float offsetX = 0;
-    float offsetY = 0;
-    float drawWidth;
-    float drawHeight;
-
-    if (screenAspect > targetAspect)
+    bool
+    IsRectangleInViewportSpace(Rectangle rect, ::Vector2 logicalResolution,
+                               Camera2D* camera)
     {
-        // Screen is wider than target — add pillarboxes
-        scale = screenHeight / logicalResolution.y;
-        drawWidth = logicalResolution.x * scale;
-        drawHeight = screenHeight;
-        offsetX = (screenWidth - drawWidth) * 0.5f;
-    }
-    else
-    {
-        // Screen is taller — add letterboxes
-        scale = screenWidth / logicalResolution.x;
-        drawWidth = screenWidth;
-        drawHeight = logicalResolution.y * scale;
-        offsetY = (screenHeight - drawHeight) * 0.5f;
+        Rectangle viewport = GetCameraViewport(logicalResolution, camera);
+
+        return CheckCollisionRecs(rect, viewport);
     }
 
-    // Translate mouse to logical coordinate space
-    mouse.x = (mouse.x - offsetX) / scale;
-    mouse.y = (mouse.y - offsetY) / scale;
-
-    return mouse;
-}
-
-Rectangle
-Functions::UITransformToRect(UITransform transform, Vector2 logicalResolution)
-{
-    Rectangle rect;
-
-    auto posVec = FrameVectorToVec2(transform.position, logicalResolution);
-    auto sizeVec = FrameVectorToVec2(transform.size, logicalResolution);
-
-    rect.x = posVec.x;
-    rect.y = posVec.y;
-    rect.width = sizeVec.x;
-    rect.height = sizeVec.y;
-
-    return rect;
-}
-
-Vector2
-Functions::FrameVectorToVec2(Functions::FrameVector std::vector,
-                             Vector2 logicalResolution)
-{
-    Vector2 vec;
-
-    vec.x = std::vector.scale.x * logicalResolution.x + std::vector.offset.x;
-    vec.y = std::vector.scale.y * logicalResolution.y + std::vector.offset.y;
-
-    return vec;
-}
-
-void
-Functions::dbgln(const string& message, Other::LogType type)
-{
-    switch (type)
+    Rectangle
+    GetCameraViewport(::Vector2 logicalResolution, Camera2D* camera)
     {
-    case Other::LogType::INFO:
-        if (DEBUG_LEVEL == DebugLevel::HIGH)
-            cout << Console::_BLUE << "[INFO] " << Console::_RESET << message
-                 << '\n';
-        break;
-    case Other::LogType::NOTICE:
-        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-            cout << Console::_GREEN << "[NOTICE] " << Console::_RESET << message
-                 << '\n';
-        break;
-    case Other::LogType::WARNING:
+        if (!camera)
+        {
+            return {0.0f, 0.0f, logicalResolution.x, logicalResolution.y};
+        }
 
-        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-            cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
-                 << message << '\n';
-        break;
-    case Other::LogType::ERROR:
-        if (DEBUG_LEVEL >= DebugLevel::LOW)
-            cout << Console::_RED << "[ERROR] " << Console::_RESET << message
-                 << '\n';
-        break;
+        float width = logicalResolution.x / camera->zoom;
+        float height = logicalResolution.y / camera->zoom;
+
+        float x = camera->target.x - camera->offset.x / camera->zoom;
+
+        float y = camera->target.y - camera->offset.y / camera->zoom;
+
+        return {x, y, width, height};
     }
-}
 
-void
-lapCore::EUTIL::Functions::dbgln(const string& message, const char* colorCode,
-                                 Other::LogType type)
-{
-    switch (type)
+    ::Vector2
+    GetMouseInViewportSpace(::Vector2 logicalResolution)
     {
-    case Other::LogType::INFO:
-        if (DEBUG_LEVEL == DebugLevel::HIGH)
-            cout << Console::_BLUE << "[INFO] " << Console::_RESET << colorCode
-                 << message << Console::_RESET << '\n';
-        break;
-    case Other::LogType::NOTICE:
-        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-            cout << Console::_GREEN << "[NOTICE] " << Console::_RESET
-                 << colorCode << message << Console::_RESET << '\n';
-        break;
-    case Other::LogType::WARNING:
-        if (DEBUG_LEVEL >= DebugLevel::MEDIUM)
-            cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
-                 << colorCode << message << Console::_RESET << '\n';
-        break;
-    case Other::LogType::ERROR:
-        if (DEBUG_LEVEL >= DebugLevel::LOW)
-            cerr << Console::_RED << "[ERROR] " << Console::_RESET << colorCode
-                 << message << Console::_RESET << '\n';
-        break;
+        ::Vector2 mouse = GetMousePosition();
+
+        float screenWidth = (float)GetScreenWidth();
+        float screenHeight = (float)GetScreenHeight();
+
+        float screenAspect = screenWidth / screenHeight;
+        float targetAspect = (float)logicalResolution.x / logicalResolution.y;
+
+        float scale;
+        float offsetX = 0;
+        float offsetY = 0;
+        float drawWidth;
+        float drawHeight;
+
+        if (screenAspect > targetAspect)
+        {
+            // Screen is wider than target — add pillarboxes
+            scale = screenHeight / logicalResolution.y;
+            drawWidth = logicalResolution.x * scale;
+            drawHeight = screenHeight;
+            offsetX = (screenWidth - drawWidth) * 0.5f;
+        }
+        else
+        {
+            // Screen is taller — add letterboxes
+            scale = screenWidth / logicalResolution.x;
+            drawWidth = screenWidth;
+            drawHeight = logicalResolution.y * scale;
+            offsetY = (screenHeight - drawHeight) * 0.5f;
+        }
+
+        // Translate mouse to logical coordinate space
+        mouse.x = (mouse.x - offsetX) / scale;
+        mouse.y = (mouse.y - offsetY) / scale;
+
+        return mouse;
     }
-}
+
+    Rectangle
+    UITransformToRect(ETYPES::UITransform transform, Vector2 logicalResolution)
+    {
+        Rectangle rect;
+
+        auto posVec =
+            EUTIL::FrameVectorToVec2(transform.position, logicalResolution);
+        auto sizeVec =
+            EUTIL::FrameVectorToVec2(transform.size, logicalResolution);
+
+        rect.x = posVec.x;
+        rect.y = posVec.y;
+        rect.width = sizeVec.x;
+        rect.height = sizeVec.y;
+
+        return rect;
+    }
+
+    ::Vector2
+    FrameVectorToVec2(ETYPES::FrameVector vector, Vector2 logicalResolution)
+    {
+        Vector2 vec;
+
+        vec.x = vector.scale.x * logicalResolution.x + vector.offset.x;
+        vec.y = vector.scale.y * logicalResolution.y + vector.offset.y;
+
+        return vec;
+    }
+
+    void
+    dbgln(const std::string& message, ETYPES::LogType type)
+    {
+        switch (type)
+        {
+        case ETYPES::LogType::INFO:
+            if (ETYPES::DefaultDebugLevel == ETYPES::DebugLevel::HIGH)
+                std::cout << Console::_BLUE << "[INFO] " << Console::_RESET
+                          << message << '\n';
+            break;
+        case ETYPES::LogType::NOTICE:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::MEDIUM)
+                std::cout << Console::_GREEN << "[NOTICE] " << Console::_RESET
+                          << message << '\n';
+            break;
+        case ETYPES::LogType::WARNING:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::MEDIUM)
+                std::cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
+                          << message << '\n';
+            break;
+        case ETYPES::LogType::ERROR:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::LOW)
+                std::cout << Console::_RED << "[ERROR] " << Console::_RESET
+                          << message << '\n';
+            break;
+        }
+    }
+
+    void
+    dbgln(const std::string& message, const char* colorCode,
+          ETYPES::LogType type)
+    {
+        switch (type)
+        {
+        case ETYPES::LogType::INFO:
+            if (ETYPES::DefaultDebugLevel == ETYPES::DebugLevel::HIGH)
+                std::cout << Console::_BLUE << "[INFO] " << Console::_RESET
+                          << colorCode << message << Console::_RESET << '\n';
+            break;
+        case ETYPES::LogType::NOTICE:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::MEDIUM)
+                std::cout << Console::_GREEN << "[NOTICE] " << Console::_RESET
+                          << colorCode << message << Console::_RESET << '\n';
+            break;
+        case ETYPES::LogType::WARNING:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::MEDIUM)
+                std::cout << Console::_YELLOW << "[WARNING] " << Console::_RESET
+                          << colorCode << message << Console::_RESET << '\n';
+            break;
+        case ETYPES::LogType::ERROR:
+            if (ETYPES::DefaultDebugLevel >= ETYPES::DebugLevel::LOW)
+                std::cout << Console::_RED << "[ERROR] " << Console::_RESET
+                          << colorCode << message << Console::_RESET << '\n';
+            break;
+        }
+    }
+} // namespace lapCore::EUTIL

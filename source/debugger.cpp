@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <string>
-#include <std::vector>
+#include <vector>
 
 #endif
 
@@ -20,14 +20,18 @@
 // Inspector State
 // ============================================================
 
+namespace lapCore
+{
+namespace
+{
 struct ObjectInspector
 {
     Scene* scene;
     Object object;
 };
 
-static std::std::vector<Scene*> openScenes;
-static std::std::vector<ObjectInspector> openObjects;
+static std::vector<Scene*> openScenes;
+static std::vector<ObjectInspector> openObjects;
 
 // ============================================================
 // Inspector Titles
@@ -319,6 +323,8 @@ DrawWindowInfo(Scene* scene)
     ImGui::Text("Frame time: %.3f ms", GetFrameTime() * 1000.0f);
 }
 
+} // namespace
+} // namespace lapCore
 #endif
 
 // ============================================================
@@ -326,7 +332,7 @@ DrawWindowInfo(Scene* scene)
 // ============================================================
 
 void
-DebuggerGUI::Draw(Scene* scene)
+lapCore::DebuggerGUI::Draw(Scene* scene)
 {
 #ifdef LAP_DEBUG
 

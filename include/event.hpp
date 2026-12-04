@@ -1,8 +1,15 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <entt/entt.hpp>
 
 #include <iostream>
+#include <functional>
+#include <memory>
+#include <unordered_map>
+#include <vector>
+#include <utility>
 #include <type_traits>
 
 namespace lapCore
@@ -17,18 +24,18 @@ namespace lapCore
     {
         virtual ~IEventContainer() = default;
 
-        id_type type;
+        entt::id_type type;
         bool cachedActive = true;
         bool active = true;
     };
 
     template <typename... Args> struct EventContainer : IEventContainer
     {
-        using Listener = function<void(Scene*, Args...)>;
+        using Listener = std::function<void(Scene*, Args...)>;
 
         EventContainer()
         {
-            type = type_hash<EventContainer<Args...>>::value();
+            type = entt::type_hash<EventContainer<Args...>>::value();
         }
 
         std::vector<Listener> listeners;
@@ -41,9 +48,10 @@ namespace lapCore
     class EventRegistry
     {
     public:
-        using UniqueEventContainer = unique_ptr<IEventContainer>;
-        using EventMap = unordered_map<id_type, UniqueEventContainer>;
-        using ObjectMap = unordered_map<Object, UniqueEventContainer>;
+        using UniqueEventContainer = std::unique_ptr<IEventContainer>;
+        using EventMap =
+            std::unordered_map<entt::id_type, UniqueEventContainer>;
+        using ObjectMap = std::unordered_map<Object, UniqueEventContainer>;
 
         static EventMap*
         GetEventMap(Scene* scene)
@@ -69,18 +77,18 @@ namespace lapCore
 
         template <typename... Args, typename Func>
         static void
-        Connect(Scene* owner, id_type eventID, Func&& func)
+        Connect(Scene* owner, entt::id_type eventID, Func&& func)
         {
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
             auto& ptr = eventCallbacks[owner][eventID];
 
             if (!ptr)
-                ptr = make_unique<Container>();
+                ptr = std::make_unique<Container>();
 
-            if (ptr->type != type_hash<Container>::value())
+            if (ptr->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched event signature for '"
+                std::cerr << "[EventRegistry] Mismatched event signature for '"
                      << eventID << "'.\n";
                 return;
             }
@@ -91,7 +99,7 @@ namespace lapCore
 
         template <typename... Args>
         static void
-        Fire(Scene* scene, id_type eventID, Args&&... args)
+        Fire(Scene* scene, entt::id_type eventID, Args&&... args)
         {
             auto eventMap = GetEventMap(scene);
             if (!eventMap)
@@ -103,11 +111,11 @@ namespace lapCore
             if (!it->second->active)
                 return;
 
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
-            if (it->second->type != type_hash<Container>::value())
+            if (it->second->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched event signature.\n";
                 return;
             }
 
@@ -128,21 +136,21 @@ namespace lapCore
         static void
         Connect(Scene* scene, Object object, Func&& func)
         {
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
             auto& ptr = objEventCallbacks[scene][object];
 
             if (!ptr)
-                ptr = make_unique<Container>();
+                ptr = std::make_unique<Container>();
 
-            if (ptr->type != type_hash<Container>::value())
+            if (ptr->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched object event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched object event signature.\n";
                 return;
             }
 
             auto* container = static_cast<Container*>(ptr.get());
-            container->listeners.emplace_back(forward<Func>(func));
+            container->listeners.emplace_back(std::forward<Func>(func));
         }
 
         template <typename... Args>
@@ -159,11 +167,11 @@ namespace lapCore
             if (!it->second->active)
                 return;
 
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
-            if (it->second->type != type_hash<Container>::value())
+            if (it->second->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched object event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched object event signature.\n";
                 return;
             }
 
@@ -172,24 +180,24 @@ namespace lapCore
             for (auto& listener : container->listeners)
             {
                 if (listener)
-                    listener(scene, forward<Args>(args)...);
+                    listener(scene, std::forward<Args>(args)...);
             }
         }
 
         template <typename... Args, typename Func>
         static void
-        ConnectGlobal(id_type eventID, Func&& func)
+        ConnectGlobal(entt::id_type eventID, Func&& func)
         {
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
             auto& ptr = globalEventCallbacks[eventID];
 
             if (!ptr)
-                ptr = make_unique<Container>();
+                ptr = std::make_unique<Container>();
 
-            if (ptr->type != type_hash<Container>::value())
+            if (ptr->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched global event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched global event signature.\n";
                 return;
             }
 
@@ -199,7 +207,7 @@ namespace lapCore
 
         template <typename... Args>
         static void
-        FireGlobal(id_type eventID, Args&&... args)
+        FireGlobal(entt::id_type eventID, Args&&... args)
         {
             auto it = globalEventCallbacks.find(eventID);
 
@@ -209,11 +217,11 @@ namespace lapCore
             if (!it->second->active)
                 return;
 
-            using Container = EventContainer<decay_t<Args>...>;
+            using Container = EventContainer<std::decay_t<Args>...>;
 
-            if (it->second->type != type_hash<Container>::value())
+            if (it->second->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched global event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched global event signature.\n";
                 return;
             }
 
@@ -232,7 +240,7 @@ namespace lapCore
 
         template <typename... Args>
         static void
-        Fire(Scene* scene, id_type eventID, Object source, Args&&... args)
+        Fire(Scene* scene, entt::id_type eventID, Object source, Args&&... args)
         {
             auto eventMap = GetEventMap(scene);
             if (!eventMap)
@@ -244,11 +252,11 @@ namespace lapCore
             if (!it->second->active)
                 return;
 
-            using Container = EventContainer<Object, decay_t<Args>...>;
+            using Container = EventContainer<Object, std::decay_t<Args>...>;
 
-            if (it->second->type != type_hash<Container>::value())
+            if (it->second->type != entt::type_hash<Container>::value())
             {
-                cerr << "[EventRegistry] Mismatched event signature.\n";
+                std::cerr << "[EventRegistry] Mismatched event signature.\n";
                 return;
             }
 
@@ -265,7 +273,7 @@ namespace lapCore
         // Disconnect / SetActive
         // ---------------------------------------------------------------------
         static void
-        Disconnect(Scene* scene, id_type eventID)
+        Disconnect(Scene* scene, entt::id_type eventID)
         {
             auto eventMap = GetEventMap(scene);
             if (!eventMap)
@@ -275,7 +283,7 @@ namespace lapCore
         }
 
         static void
-        SetActive(Scene* scene, id_type eventID, bool isActive)
+        SetActive(Scene* scene, entt::id_type eventID, bool isActive)
         {
             auto eventMap = GetEventMap(scene);
             if (!eventMap)
@@ -396,13 +404,13 @@ namespace lapCore
         }
 
         static void
-        DisconnectGlobal(id_type eventID)
+        DisconnectGlobal(entt::id_type eventID)
         {
             globalEventCallbacks.erase(eventID);
         }
 
         static void
-        SetActiveGlobal(id_type eventID, bool isActive)
+        SetActiveGlobal(entt::id_type eventID, bool isActive)
         {
             auto it = globalEventCallbacks.find(eventID);
             if (it == globalEventCallbacks.end())
@@ -411,9 +419,9 @@ namespace lapCore
             it->second->active = isActive;
         }
 
-        inline static unordered_map<Scene*, EventMap> eventCallbacks;
-        inline static unordered_map<Scene*, ObjectMap> objEventCallbacks;
-        inline static unordered_map<id_type, UniqueEventContainer>
+        inline static std::unordered_map<Scene*, EventMap> eventCallbacks;
+        inline static std::unordered_map<Scene*, ObjectMap> objEventCallbacks;
+        inline static std::unordered_map<entt::id_type, UniqueEventContainer>
             globalEventCallbacks;
     };
 
@@ -425,7 +433,7 @@ namespace lapCore
     // Fixed ECS object.
     template <typename... EventArgs, typename SystemFunc>
     void
-    ConnectECSEvent(Scene* scene, Object object, id_type eventID,
+    ConnectECSEvent(Scene* scene, Object object, entt::id_type eventID,
                     SystemFunc&& systemHandler)
     {
         auto callback = [object, eventID,
@@ -440,7 +448,7 @@ namespace lapCore
     // Object is provided when the event is fired.
     template <typename... EventArgs, typename SystemFunc>
     void
-    ConnectECSEventWithSource(Scene* scene, id_type eventID,
+    ConnectECSEventWithSource(Scene* scene, entt::id_type eventID,
                               SystemFunc&& systemHandler)
     {
         auto callback =
@@ -455,7 +463,7 @@ namespace lapCore
     // Application-wide event with a source object.
     template <typename... EventArgs, typename SystemFunc>
     void
-    ConnectGlobalECSEvent(id_type eventID, SystemFunc&& systemHandler)
+    ConnectGlobalECSEvent(entt::id_type eventID, SystemFunc&& systemHandler)
     {
         auto callback =
             [eventID, handler = std::forward<SystemFunc>(systemHandler)](

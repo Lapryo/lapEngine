@@ -1,6 +1,12 @@
 
 #include "game.hpp"
 
+using namespace lapCore;
+using namespace lapCore::ELEMENTS;
+using namespace lapCore::ETYPES;
+using namespace lapCore::EUTIL;
+using namespace lapCore::SYSTEMS;
+
 #include <algorithm>
 #include <iostream>
 #include <string>
@@ -37,7 +43,7 @@ namespace StressTest
     {
         const float availableHeight = GetGroundY(resolution) - GRID_CLEARANCE;
 
-        return min(resolution.x, availableHeight) /
+        return std::min(resolution.x, availableHeight) /
                static_cast<float>(GRID_SIZE);
     }
 
@@ -89,12 +95,12 @@ namespace StressTest
         // 1 logical pixel = 1 Box2D meter.
         const Vector2 center = {left + halfSize, top + halfSize};
 
-        const string name =
-            "object_" + to_string(column) + "_" + to_string(rowIndex);
+        const std::string name =
+            "object_" + std::to_string(column) + "_" + std::to_string(rowIndex);
 
         const Object entity = scene->AddObject(HASH_ID(name.c_str()));
 
-        if (entity == null)
+        if (entity == entt::null)
             return;
 
         // Physics2D defines the initial physical state.
@@ -122,7 +128,7 @@ namespace StressTest
     constexpr float CAMERA_SPEED = 100.f;
 
     void
-    CameraUpdate(Scene* scene, Object object, id_type eventID, float delta)
+    CameraUpdate(Scene* scene, Object object, entt::id_type eventID, float delta)
     {
         auto cam = scene->FindElement<Camera2D>(object);
         if (!cam)
@@ -143,7 +149,7 @@ namespace StressTest
     // ---------------------------------------------------------
 
     void
-    RunnerUpdate(Scene* scene, Object object, id_type eventID, float delta)
+    RunnerUpdate(Scene* scene, Object object, entt::id_type eventID, float delta)
     {
         if (!finished)
         {
@@ -171,7 +177,7 @@ namespace StressTest
             if (row >= GRID_SIZE)
             {
                 finished = true;
-                cout << "Finished spawning " << GRID_SIZE * GRID_SIZE
+                std::cout << "Finished spawning " << GRID_SIZE * GRID_SIZE
                      << " physics objects.\n";
             }
         }
@@ -184,7 +190,7 @@ namespace StressTest
 
         if (now - lastReport >= 1.0)
         {
-            cout << "FPS: " << GetFPS() << '\n';
+            std::cout << "FPS: " << GetFPS() << '\n';
             lastReport = now;
         }
     }

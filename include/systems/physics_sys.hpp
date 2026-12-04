@@ -1,38 +1,47 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_INCLUDE_PHYSICS_SYSTEM
+
 #include "box2d/box2d.h"
 #include "system.hpp"
+#include <unordered_map>
 
-class PhysicsSystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    ~PhysicsSystem();
-    PhysicsSystem(Scene* scene, unsigned int order) : System(order, scene)
+    class PhysicsSystem : public System
     {
-        // Create the physics world
-        b2WorldDef worldDef = b2DefaultWorldDef();
-        worldID = b2CreateWorld(&worldDef);
+    public:
+        ~PhysicsSystem();
+        PhysicsSystem(Scene* scene, unsigned int order) : System(order, scene)
+        {
+            // Create the physics world
+            b2WorldDef worldDef = b2DefaultWorldDef();
+            worldID = b2CreateWorld(&worldDef);
 
+            RegisterBodies();
+        }
+
+        void
+        Update(float deltaTime) override;
+
+        void
         RegisterBodies();
-    }
+        b2BodyId
+        Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon);
 
-    void
-    Update(float deltaTime, registry& reg) override;
+        b2WorldId worldID;
+        std::unordered_map<Object, b2BodyId> bodyMap;
 
-    void
-    RegisterBodies();
-    b2BodyId
-    Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon);
+        // Each retained scene advances its own physics timeline.
+        float accumulator = 0.f;
 
-    b2WorldId worldID;
-    unordered_map<Object, b2BodyId> bodyMap;
+        std::string
+        GetName() const override
+        {
+            return "physics";
+        }
+    };
+} // namespace lapCore::SYSTEMS
 
-    // Each retained scene advances its own physics timeline.
-    float accumulator = 0.f;
-
-    string
-    GetName() const override
-    {
-        return "physics";
-    }
-};
+#endif

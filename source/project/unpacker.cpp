@@ -1,12 +1,11 @@
 #include "project/unpacker.hpp"
 #include "json/unpacker.hpp"
-#include "raylib.h"
 #include <stdexcept>
 
 namespace lapCore
 {
-    filesystem::path
-    GetGroupPath(const filesystem::path& replacementPath)
+    std::filesystem::path
+    GetGroupPath(const std::filesystem::path& replacementPath)
     {
         auto groupPath = replacementPath.parent_path();
         if (groupPath.empty())
@@ -15,16 +14,16 @@ namespace lapCore
         return groupPath;
     }
 
-    filesystem::path
-    UnpackGroupedFile(json& fileJson, const filesystem::path& startingPath,
-                      const string& category)
+    std::filesystem::path
+    UnpackGroupedFile(json& fileJson, const std::filesystem::path& startingPath,
+                      const std::string& category)
     {
         auto categoryPath = startingPath / category;
-        filesystem::path groupPath = "def";
+        std::filesystem::path groupPath = "def";
 
         if (wantsReplacement(fileJson))
         {
-            filesystem::path replacementPath = GetReplacementValue(fileJson);
+            std::filesystem::path replacementPath = GetReplacementValue(fileJson);
 
             groupPath = GetGroupPath(replacementPath);
 
@@ -34,12 +33,12 @@ namespace lapCore
         }
         else if (fileJson.is_object() && fileJson.contains("group"))
         {
-            groupPath = fileJson.at("group").get<string>();
+            groupPath = fileJson.at("group").get<std::string>();
         }
 
         if (!fileJson.is_object())
         {
-            throw runtime_error("UnpackGroupedFile: Expected a JSON object.");
+            throw std::runtime_error("UnpackGroupedFile: Expected a project mapping/object under: " + categoryPath.string());
         }
 
         if (groupPath.generic_string() != "def")
@@ -50,9 +49,9 @@ namespace lapCore
 
     json
     UnpackArrayOrInline(
-        const json& projectJson, const string& key,
-        function<json(json&, filesystem::path, string)> unpackerFunction,
-        filesystem::path startingPath, string optional)
+        const json& projectJson, const std::string& key,
+        std::function<json(json&, std::filesystem::path, std::string)> unpackerFunction,
+        std::filesystem::path startingPath, std::string optional)
     {
         if (!jsonContains(projectJson, key))
             return json();
@@ -64,25 +63,25 @@ namespace lapCore
         // This is different from a reference to ONE prefab definition.
         if (wantsReplacement(resultJson))
         {
-            const filesystem::path replacementPath =
+            const std::filesystem::path replacementPath =
                 GetReplacementValue(resultJson);
-            const filesystem::path path = startingPath / replacementPath;
+            const std::filesystem::path path = startingPath / replacementPath;
 
             // Do NOT pass an unresolved collection reference to UnpackPrefab:
             // it would incorrectly look under prefabs/def/.
-            if (!filesystem::is_regular_file(path))
+            if (!std::filesystem::is_regular_file(path))
             {
-                throw runtime_error(
+                throw std::runtime_error(
                     "UnpackArrayOrInline: Missing collection '" + key +
-                    "' at: " + filesystem::absolute(path).string());
+                    "' at: " + std::filesystem::absolute(path).string());
             }
 
             resultJson = UnpackFile(path);
             if (!resultJson.is_array() && !resultJson.is_object())
             {
-                throw runtime_error("UnpackArrayOrInline: Collection '" + key +
-                                    "' must contain a JSON array or object: " +
-                                    filesystem::absolute(path).string());
+                throw std::runtime_error("UnpackArrayOrInline: Collection '" + key +
+                                    "' must contain an array or object: " +
+                                    std::filesystem::absolute(path).string());
             }
 
             startingPath = path.parent_path();
@@ -101,42 +100,42 @@ namespace lapCore
         return resultJson;
     }
 
-    filesystem::path
-    GetDirectoryPath(json& fileJson, const filesystem::path& startingPath,
-                     const string& category, const string& key)
+    std::filesystem::path
+    GetDirectoryPath(json& fileJson, const std::filesystem::path& startingPath,
+                     const std::string& category, const std::string& key)
     {
         auto groupDirectory =
             UnpackGroupedFile(fileJson, startingPath, category);
-        return groupDirectory / fileJson.at(key).get<string>();
+        return groupDirectory / fileJson.at(key).get<std::string>();
     }
 
     // Unpacking
 
     json
-    UnpackAsset(json& assetJson, const filesystem::path& startingPath,
-                const string& optional)
+    UnpackAsset(json& assetJson, const std::filesystem::path& startingPath,
+                const std::string& optional)
     {
         UnpackGroupedFile(assetJson, startingPath, "assets");
         return assetJson;
     }
     json
-    UnpackSystem(json& systemJson, const filesystem::path& startingPath,
-                 const string& optional)
+    UnpackSystem(json& systemJson, const std::filesystem::path& startingPath,
+                 const std::string& optional)
     {
         UnpackGroupedFile(systemJson, startingPath, "systems");
         return systemJson;
     }
     json
-    UnpackElement(json& elementJson, const filesystem::path& startingPath,
-                  const string& optional)
+    UnpackElement(json& elementJson, const std::filesystem::path& startingPath,
+                  const std::string& optional)
     {
         UnpackGroupedFile(elementJson, startingPath, "elements");
         return elementJson;
     }
 
     json
-    UnpackPrefab(json& prefabJson, const filesystem::path& startingPath,
-                 const string& optional)
+    UnpackPrefab(json& prefabJson, const std::filesystem::path& startingPath,
+                 const std::string& optional)
     {
         json elementsJson = UnpackArrayOrInline(
             prefabJson, "elements", UnpackElement,
@@ -150,8 +149,8 @@ namespace lapCore
     }
 
     json
-    UnpackScene(json& sceneJson, const filesystem::path& startingPath,
-                const string& optional)
+    UnpackScene(json& sceneJson, const std::filesystem::path& startingPath,
+                const std::string& optional)
     {
         auto directoryPath =
             GetDirectoryPath(sceneJson, startingPath, "scenes", "name");
@@ -176,8 +175,8 @@ namespace lapCore
     }
 
     json
-    UnpackObject(json& objectJson, const filesystem::path& startingPath,
-                 const string& optional)
+    UnpackObject(json& objectJson, const std::filesystem::path& startingPath,
+                 const std::string& optional)
     {
         json elementsJson = UnpackArrayOrInline(
             objectJson, "elements", UnpackElement,
@@ -194,7 +193,7 @@ namespace lapCore
     // External "file@..." collections may also contain that keyed object or
     // an array of child entries with a name/prefab field.
     json
-    UnpackChildOverrides(const json& parentJson, filesystem::path startingPath)
+    UnpackChildOverrides(const json& parentJson, std::filesystem::path startingPath)
     {
         if (!parentJson.is_object() || !parentJson.contains("children"))
             return json();
@@ -202,13 +201,14 @@ namespace lapCore
         json children = parentJson.at("children");
         if (wantsReplacement(children))
         {
-            const filesystem::path path =
+            const std::filesystem::path path =
                 startingPath / GetReplacementValue(children);
-            if (filesystem::is_regular_file(path))
-            {
-                children = UnpackFile(path);
-                startingPath = path.parent_path();
-            }
+            if (!std::filesystem::is_regular_file(path))
+                throw std::runtime_error("Missing child override collection: " + path.string());
+            children = UnpackFile(path);
+            if (!children.is_object() && !children.is_array())
+                throw std::runtime_error("Child overrides must contain a mapping or array: " + path.string());
+            startingPath = path.parent_path();
         }
 
         json result = json::object();
@@ -240,14 +240,14 @@ namespace lapCore
                         "name", childEntry.value("prefab", ""));
                 else if (wantsReplacement(childEntry))
                     childName =
-                        filesystem::path(GetReplacementValue(childEntry))
+                        std::filesystem::path(GetReplacementValue(childEntry))
                             .stem()
                             .string();
 
                 else if (childEntry.is_string())
                 {
                     // Bare child names in arrays mean "use the default".
-                    childName = childEntry.get<string>();
+                    childName = childEntry.get<std::string>();
                     result[childName] = "default";
                     continue;
                 }
@@ -266,8 +266,8 @@ namespace lapCore
 
     json
     UnpackInstancedPrefab(json& instancedPrefabJson,
-                          const filesystem::path& startingPath,
-                          const string& optional)
+                          const std::filesystem::path& startingPath,
+                          const std::string& optional)
     {
         const auto directoryPath = GetDirectoryPath(
             instancedPrefabJson, startingPath, "prefabs", "prefab");
@@ -279,7 +279,7 @@ namespace lapCore
         {
             json modificationsJson = UnpackArrayOrInline(
                 instancedPrefabJson, "modifications", UnpackPrefabModification,
-                directoryPath, instancedPrefabJson.at("prefab").get<string>());
+                directoryPath, instancedPrefabJson.at("prefab").get<std::string>());
             if (!modificationsJson.is_null())
                 instancedPrefabJson["modifications"] =
                     std::move(modificationsJson);
@@ -312,8 +312,8 @@ namespace lapCore
 
     json
     UnpackPrefabModification(json& prefabModificationJson,
-                             const filesystem::path& startingPath,
-                             const string& optional)
+                             const std::filesystem::path& startingPath,
+                             const std::string& optional)
     {
         auto groupDirectory = UnpackGroupedFile(prefabModificationJson,
                                                 startingPath, "modifications");
@@ -337,8 +337,8 @@ namespace lapCore
 
     json
     UnpackChildPrefab(json& childPrefabJson,
-                      const filesystem::path& startingPath,
-                      const string& optional)
+                      const std::filesystem::path& startingPath,
+                      const std::string& optional)
     {
         // A child override can be a marker, an inline override object, or
         // a file reference to an override object.
@@ -376,22 +376,17 @@ namespace lapCore
     }
 
     json
-    UnpackMultidirectoryProject(const filesystem::path& projectFilePath)
+    UnpackMultidirectoryProject(const std::filesystem::path& projectFilePath)
     {
-        filesystem::path resolvedPath = projectFilePath;
-
-        if (resolvedPath.is_relative())
-        {
-            resolvedPath =
-                filesystem::path(GetApplicationDirectory()) / resolvedPath;
-        }
-
-        resolvedPath = resolvedPath.lexically_normal();
-
+        const auto resolvedPath = ResolveProjectPath(projectFilePath);
         json projectJson = UnpackFile(resolvedPath);
+        if (!projectJson.is_object())
+            throw std::runtime_error("Project must be a mapping/object: " +
+                                     resolvedPath.string());
 
-        // Collection files must be relative to project.json.
-        filesystem::path rootPath = resolvedPath.parent_path();
+        // Collection files are relative to the entry project file, regardless
+        // of whether that file is YAML or JSON.
+        const auto rootPath = resolvedPath.parent_path();
 
         json assetsJson = UnpackArrayOrInline(projectJson, "assets",
                                               UnpackAsset, rootPath, "");

@@ -5,11 +5,13 @@
 
 #include "project/registration.hpp"
 #include "eutil.hpp"
+#include <fstream>
+#include <stdexcept>
 
 namespace lapCore
 {
     Project
-    LoadProject(const filesystem::path& path)
+    LoadProject(const std::filesystem::path& path)
     {
         // First we must register the default structs
         if (!defaultStructsRegistered)
@@ -17,16 +19,36 @@ namespace lapCore
 
         // Then we unpack the entire project directory
         json projectJson = UnpackMultidirectoryProject(path);
-        if (projectJson.is_null())
-        {
-            throw runtime_error(
-                "[ERROR] Project JSON returned null when loading project");
-        }
-
-        projectJson.dump(4);
-
         // Then make it
         return MakeProject(projectJson);
+    }
+
+    void
+    ExportProjectJSON(const std::filesystem::path& input,
+                      const std::filesystem::path& output)
+    {
+        const auto source = ResolveProjectPath(input);
+        const auto destination = ResolveProjectPath(output);
+        if (destination.extension() != ".json")
+            throw std::runtime_error("Project export requires a .json output path");
+
+        if (source == destination ||
+            (std::filesystem::exists(source) &&
+             std::filesystem::exists(destination) &&
+             std::filesystem::equivalent(source, destination)))
+            throw std::runtime_error("Cannot export over the source project: " +
+                                     source.string());
+
+        // Do not call MakeProject: exporting must preserve custom elements,
+        // unknown fields and prefab definitions, even if they are unregistered.
+        const auto text = UnpackMultidirectoryProject(source).dump(4);
+        std::ofstream file(destination, std::ios::binary | std::ios::trunc);
+        if (!file)
+            throw std::runtime_error("Cannot write project JSON: " + destination.string());
+        file << text << '\n';
+        file.close();
+        if (!file)
+            throw std::runtime_error("Failed writing project JSON: " + destination.string());
     }
 
     bool
@@ -35,7 +57,9 @@ namespace lapCore
         RegisterElements();
         RegisterEUTIL();
         RegisterRaylib();
+#if LAP_USE_BOX2D
         RegisterBox2D();
+#endif
 
         return true;
     }

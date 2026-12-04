@@ -1,4 +1,10 @@
 #include "game.hpp"
+
+using namespace lapCore;
+using namespace lapCore::ELEMENTS;
+using namespace lapCore::ETYPES;
+using namespace lapCore::EUTIL;
+using namespace lapCore::SYSTEMS;
 #include "project_data.hpp" // Note this
 
 // TODO: rewrite all these comments cause they're outdated

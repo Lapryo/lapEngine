@@ -1,21 +1,29 @@
 #pragma once
 
+#include <lap/config.hpp>
+#if LAP_INCLUDE_SCRIPT_SYSTEM
+
 #include "system.hpp"
 
-class ScriptSystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    ScriptSystem(Scene* scene, unsigned int order) : System(order, scene) {}
-
-    void
-    Update(float deltaTime, registry& registry) override;
-
-    void
-    OnDestroy(registry& registry);
-
-    string
-    GetName() const override
+    class ScriptSystem : public System
     {
-        return "script";
-    }
-};
+    public:
+        ScriptSystem(Scene* scene, unsigned int order) : System(order, scene) {}
+
+        void
+        Update(float deltaTime) override;
+
+        void
+        OnDestroy();
+
+        std::string
+        GetName() const override
+        {
+            return "script";
+        }
+    };
+} // namespace lapCore::SYSTEMS
+
+#endif

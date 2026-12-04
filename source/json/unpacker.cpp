@@ -1,12 +1,18 @@
 #include "json/unpacker.hpp"
 #include "eutil.hpp"
+#include "yaml/conversion.hpp"
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <stdexcept>
+#include <cstring>
 
 namespace lapCore
 {
     const char* REPLACEMENT_KEYWORD = "file@";
 
     bool
-    jsonContains(const json& j, const string& key, bool allowNull)
+    jsonContains(const json& j, const std::string& key, bool allowNull)
     {
         if (allowNull)
             return j.contains(key);
@@ -14,15 +20,15 @@ namespace lapCore
     }
 
     bool
-    jsonContainsArray(const json& j, const string& key, bool allowEmpty)
+    jsonContainsArray(const json& j, const std::string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_array();
-        return jsonContainsArray(j, key, false) && !j[key].empty();
+        return jsonContainsArray(j, key, true) && !j[key].empty();
     }
 
     bool
-    jsonContainsObject(const json& j, const string& key, bool allowEmpty)
+    jsonContainsObject(const json& j, const std::string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_object();
@@ -30,38 +36,58 @@ namespace lapCore
     }
 
     bool
-    jsonContainsString(const json& j, const string& key, bool allowEmpty)
+    jsonContainsString(const json& j, const std::string& key, bool allowEmpty)
     {
         if (allowEmpty)
             return jsonContains(j, key, true) && j[key].is_string();
         return jsonContainsString(j, key, true) && !j[key].empty();
     }
 
-    json
-    UnpackFile(const filesystem::path& path)
+    std::filesystem::path
+    ResolveProjectPath(const std::filesystem::path& path)
     {
-        filesystem::path resolvedPath = path;
+        if (path.is_relative())
+            return (std::filesystem::path(GetApplicationDirectory()) / path)
+                .lexically_normal();
 
-        if (resolvedPath.is_relative())
+        return path.lexically_normal();
+    }
+
+    json
+    UnpackFile(const std::filesystem::path& path)
+    {
+        const auto resolvedPath = ResolveProjectPath(path);
+        auto extension = resolvedPath.extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+
+        if (extension == ".yaml" || extension == ".yml")
         {
-            resolvedPath =
-                filesystem::path(GetApplicationDirectory()) / resolvedPath;
+#if LAP_INCLUDE_YAML
+            return mmYAML::LoadJSON(resolvedPath);
+#else
+            throw std::runtime_error("YAML support disabled (enable LAP_INCLUDE_YAML): " +
+                                     resolvedPath.string());
+#endif
         }
 
-        resolvedPath = resolvedPath.lexically_normal();
-
-        std::ifstream file(resolvedPath);
-
-        if (!file.is_open())
+        std::ifstream file(resolvedPath, std::ios::binary);
+        if (!file)
         {
-            dbgln("UnpackFile: Failed to read JSON file: " +
-                      resolvedPath.string(),
-                  EUTIL::Other::LogType::ERROR);
-
+            EUTIL::dbgln("UnpackFile: Failed to read file: " + resolvedPath.string(),
+                         ETYPES::LogType::ERROR);
             return nullptr;
         }
 
-        return json::parse(file);
+        try
+        {
+            return json::parse(file);
+        }
+        catch (const json::exception& error)
+        {
+            throw std::runtime_error("Invalid JSON in '" + resolvedPath.string() +
+                                     "': " + error.what());
+        }
     }
 
     bool
@@ -69,7 +95,7 @@ namespace lapCore
     {
         if (j.is_string())
         {
-            if (j.get<string>().substr(0, strlen(REPLACEMENT_KEYWORD)) ==
+            if (j.get<std::string>().substr(0, std::strlen(REPLACEMENT_KEYWORD)) ==
                 REPLACEMENT_KEYWORD)
                 return true;
         }
@@ -77,26 +103,26 @@ namespace lapCore
         return false;
     }
 
-    string
-    GetReplacementValue(const json& j, const string& key)
+    std::string
+    GetReplacementValue(const json& j, const std::string& key)
     {
         // Get the characters after the replacement keyword
-        return j[key].get<string>().substr(strlen(REPLACEMENT_KEYWORD));
+        return j[key].get<std::string>().substr(std::strlen(REPLACEMENT_KEYWORD));
     }
 
-    string
+    std::string
     GetReplacementValue(const json& j)
     {
         // Get the characters after the replacement keyword
-        return j.get<string>().substr(strlen(REPLACEMENT_KEYWORD));
+        return j.get<std::string>().substr(std::strlen(REPLACEMENT_KEYWORD));
     }
 
     json
-    ReplaceWithFile(json& j, const filesystem::path& filePath)
+    ReplaceWithFile(json& j, const std::filesystem::path& filePath)
     {
         if (wantsReplacement(j))
         {
-            auto relativePath = GetReplacementValue(j, "");
+            auto relativePath = GetReplacementValue(j);
             auto path = filePath.parent_path() / relativePath;
 
             j = UnpackFile(path);
@@ -107,8 +133,8 @@ namespace lapCore
     }
 
     json
-    ReplaceKeyValueWithFile(json& j, const string& key,
-                            const filesystem::path& filePath)
+    ReplaceKeyValueWithFile(json& j, const std::string& key,
+                            const std::filesystem::path& filePath)
     {
         if (jsonContains(j, key) && wantsReplacement(j[key]))
         {
@@ -127,7 +153,8 @@ namespace lapCore
     }
 
     json
-    ReplaceElementsWithFiles(json& jsonArray, const filesystem::path& filePath)
+    ReplaceElementsWithFiles(json& jsonArray,
+                             const std::filesystem::path& filePath)
     {
         for (auto& element : jsonArray)
         {

@@ -3,6 +3,8 @@
 
 namespace lapCore::mmJSON
 {
+    using json = nlohmann::json;
+
     // B2BODYTYPE
     json
     Serializer<b2BodyType>::to_json(const b2BodyType& t, SerializeContext* ctx)
@@ -20,7 +22,7 @@ namespace lapCore::mmJSON
     void
     Serializer<b2BodyType>::from_json(b2BodyType& t, const json& j)
     {
-        const auto val = j.get<string>();
+        const auto val = j.get<std::string>();
 
         if (val == "kinematic")
             t = b2_kinematicBody;
@@ -229,7 +231,7 @@ namespace lapCore::mmJSON
     void
     Serializer<b2Polygon>::from_json(b2Polygon& p, const json& j)
     {
-        string hitboxType = j.value("hitbox-type", "box");
+        std::string hitboxType = j.value("hitbox-type", "box");
         if (hitboxType == "box")
         {
             p = b2MakeBox(j.value("width", 1.f) / 2.f,
@@ -243,7 +245,8 @@ namespace lapCore::mmJSON
         }
         else if (hitboxType == "bounding-box")
         {
-            Model model = LoadModel(j.value("model-path", string()).c_str());
+            Model model =
+                LoadModel(j.value("model-path", std::string()).c_str());
             BoundingBox box = GetModelBoundingBox(model);
             p = b2MakeBox((box.max.x - box.min.x) / 2.f,
                           (box.max.y - box.min.y) / 2.f);
@@ -251,7 +254,7 @@ namespace lapCore::mmJSON
         else if (hitboxType == "mesh")
         {
             // get all the meshes of a model into one
-            Model model = LoadModel(j.value("asset", "").c_str());
+            Model model = LoadModel(j.value("asset", std::string()).c_str());
 
             // 1. Calculate total vertices to allocate the correct amount of
             // memory

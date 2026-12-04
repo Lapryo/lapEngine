@@ -1,19 +1,22 @@
 #pragma once
 
+#include "types.hpp"
+
 #include "system.hpp"
+#include <algorithm>
+#include <utility>
 #include "project/project.hpp"
 #include "eutil.hpp"
 
 namespace lapCore
 {
-    using Object = entt::entity;
     struct World;
 
     struct ObjectData
     {
-        id_type id = 0;
-        Object parent;
-        map<unsigned int, Object> children;
+        entt::id_type id = 0;
+        Object parent = entt::null;
+        std::map<unsigned int, Object> children;
         int index = -1;
     };
 
@@ -34,32 +37,32 @@ namespace lapCore
         CloneObject(Object object, ObjectData newData);
         Object
         CloneObjectFromRegistry(Object otherObject,
-                                const registry& otherRegistry,
+                                const entt::registry& otherRegistry,
                                 ObjectData newData);
         Object
         AddPrefab(Object prefabObject, ObjectData newData);
 
         // Adds an object to the root object of the scene
         Object
-        AddObject(id_type id, int index = -1,
-                  ShiftMode shiftMode = ShiftMode::CLUMPING);
+        AddObject(entt::id_type id, int index = -1,
+                  ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
 
         // Adds an object to the scene with a specified parent and index
         Object
-        AddObject(id_type id, Object parent, int index = -1,
-                  ShiftMode shiftMode = ShiftMode::CLUMPING);
+        AddObject(entt::id_type id, Object parent, int index = -1,
+                  ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
 
         // Gets all objects with a specific id
-        std::std::vector<Object>
-        FindObjects(id_type id);
+        std::vector<Object>
+        FindObjects(entt::id_type id);
 
         // Gets the first object with a specific id (the one closest to the
         // root)
         Object
-        FindFirstObject(id_type id);
+        FindFirstObject(entt::id_type id);
 
         // Gets all children of a specific parent
-        std::std::vector<Object>
+        std::vector<Object>
         GetChildren(Object parent);
 
         // Gets the child at a specific index
@@ -68,22 +71,24 @@ namespace lapCore
 
         // Gets all children of a specific parent with the same ids
         std::vector<Object>
-        FindChildren(Object parent, id_type id);
+        FindChildren(Object parent, entt::id_type id);
 
         // Finds the first child with a specific id under a specific parent (the
         // one with the lowest index)
         Object
-        FindFirstChild(Object parent, id_type id);
+        FindFirstChild(Object parent, entt::id_type id);
 
         // Removes an object and all of its descendants from the scene
         bool
-        RemoveObject(Object object, ShiftMode shiftMode = ShiftMode::CLUMPING);
+        RemoveObject(Object object,
+                     ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
 
         // Reparents an object and all of its descendants to a new parent
         bool
-        ReparentObject(Object object, Object newParent,
-                       ShiftMode startShiftMode = ShiftMode::CLUMPING,
-                       ShiftMode endShiftMode = ShiftMode::CLUMPING);
+        ReparentObject(
+            Object object, Object newParent,
+            ETYPES::ShiftMode startShiftMode = ETYPES::ShiftMode::CLUMPING,
+            ETYPES::ShiftMode endShiftMode = ETYPES::ShiftMode::CLUMPING);
 
         // Gets the object data for a specific object
         ObjectData*
@@ -103,15 +108,15 @@ namespace lapCore
         {
             if (order == -1)
                 order = systems.empty() ? 0 : systems.rbegin()->first + 1;
-            auto sys = make_unique<System>(this, order, forward<Args>(args)...);
+            auto sys = std::make_unique<System>(this, order, std::forward<Args>(args)...);
             auto ptr = sys.get();
-            if constexpr (requires(System& t, registry& r) { t.Connect(r); })
-                sys->Connect(objects);
+            if constexpr (requires(System& t) { t.Connect(); })
+                sys->Connect();
 
             // Replacing a system must not leave its EnTT callbacks connected.
             auto previous = systems.find(order);
             if (previous != systems.end() && previous->second)
-                previous->second->Disconnect(objects);
+                previous->second->Disconnect();
             systems[order] = std::move(sys);
             return ptr;
         }
@@ -139,8 +144,8 @@ namespace lapCore
             auto sys = FindSystem<System>();
             if (sys)
             {
-                sys->Disconnect(objects);
-                systems.erase(find_if(systems.begin(), systems.end(),
+                sys->Disconnect();
+                systems.erase(std::find_if(systems.begin(), systems.end(),
                                       [sys](const auto& pair)
                                       { return pair.second.get() == sys; }));
                 return true;
@@ -162,7 +167,7 @@ namespace lapCore
         {
             auto element = FindElement<Element>(srcObject);
             if (element)
-                return &AddElement<Element>(dstObject, &element);
+                return &AddElement<Element>(dstObject, *element);
             return nullptr;
         }
 
@@ -181,18 +186,18 @@ namespace lapCore
         }
 
         World* world;
-        id_type id = 0;
+        entt::id_type id = 0;
 
-        map<int, unique_ptr<System>> systems;
-        registry objects;
+        std::map<int, std::unique_ptr<System>> systems;
+        entt::registry objects;
 
-        Object root;
+        Object root = entt::null;
 
         ProjectSceneData
         toData();
 
 #ifdef LAP_DEBUG
-        unordered_map<string, double> timers;
+        std::unordered_map<std::string, double> timers;
 #endif
     };
 } // namespace lapCore

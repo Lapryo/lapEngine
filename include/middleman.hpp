@@ -1,8 +1,15 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <nlohmann/json.hpp>
+#if LAP_INCLUDE_YAML
+#include <fkYAML/node.hpp>
+#include "yaml/conversion.hpp"
+#endif
 #include <entt/entt.hpp>
 
+#include "project/project.hpp"
 #include <functional>
 #include <memory>
 #include <string>
@@ -19,14 +26,14 @@ namespace lapCore
     struct SerializeContext
     {
         ResourceManager* resources = nullptr;
-        string objectName = "";
+        std::string objectName = "";
     };
 
     template <typename T>
-    constexpr id_type
+    constexpr entt::id_type
     GetTypeID()
     {
-        return type_hash<T>::value();
+        return entt::type_hash<T>::value();
     }
 
     namespace mmJSON
@@ -60,6 +67,34 @@ namespace lapCore
         }
     } // namespace mmJSON
 
+#if LAP_INCLUDE_YAML
+    namespace mmYAML
+    {
+        template <typename T> struct Serializer
+        {
+            static fkyaml::node
+            to_json(const T& value, SerializeContext* ctx = nullptr)
+            {
+                return FromJSON(mmJSON::Serializer<T>::to_json(value, ctx));
+            }
+
+            static void
+            from_json(T& value, const fkyaml::node& node)
+            {
+                mmJSON::Serializer<T>::from_json(value, ToJSON(node));
+            }
+        };
+
+        inline void
+        Merge(fkyaml::node& base, const fkyaml::node& other)
+        {
+            auto result = ToJSON(base);
+            mmJSON::Merge(result, ToJSON(other));
+            base = FromJSON(result);
+        }
+    } // namespace mmYAML
+#endif
+
     template <typename Format, typename T> struct MiddlemanSerializer;
 
     // Adapter for JSON serializers
@@ -78,21 +113,40 @@ namespace lapCore
         }
     };
 
+#if LAP_INCLUDE_YAML
+    template <typename T> struct MiddlemanSerializer<fkyaml::node, T>
+    {
+        static fkyaml::node
+        Serialize(const T& data, SerializeContext* ctx)
+        {
+            return mmYAML::Serializer<T>::to_json(data, ctx);
+        }
+
+        static void
+        Deserialize(T& data, const fkyaml::node& j)
+        {
+            mmYAML::Serializer<T>::from_json(data, j);
+        }
+    };
+
+#endif
+
     template <typename Format = json> struct MiddlemanEntry
     {
-        string name;
+        std::string name;
 
-        function<Format(const void*, SerializeContext*)> serialize;
-        function<void(void*, const Format&)> deserialize;
+        std::function<Format(const void*, SerializeContext*)> serialize;
+        std::function<void(void*, const Format&)> deserialize;
 
-        function<void(entt::registry&, Object, void*)> emplace;
-        function<void(entt::registry&, Object)> erase;
-        function<void(void*, const void*)> copy;
+        std::function<void(entt::registry&, Object, void*)> emplace;
+        std::function<void(entt::registry&, Object)> erase;
+        std::function<void(void*, const void*)> copy;
 
-        function<unique_ptr<IProjectElementData>(const Format&, const string&)>
+        std::function<std::unique_ptr<IProjectElementData>(const Format&,
+                                                      const std::string&)>
             create_project_data;
 
-        function<Format(const IProjectElementData*, SerializeContext*)>
+        std::function<Format(const IProjectElementData*, SerializeContext*)>
             serialize_project_data;
     };
 
@@ -102,17 +156,19 @@ namespace lapCore
         Middleman() = delete;
 
         template <typename Format = json>
-        inline static unordered_map<id_type, MiddlemanEntry<Format>> registry;
+        inline static std::unordered_map<entt::id_type, MiddlemanEntry<Format>>
+            registry;
 
-        inline static unordered_map<string, id_type> reverseLookup;
+        inline static std::unordered_map<std::string, entt::id_type>
+            reverseLookup;
 
         template <typename T, typename Format = json>
         static void
-        Register(const string& name)
+        Register(const std::string& name)
         {
             using Serializer = MiddlemanSerializer<Format, T>;
 
-            const id_type id = GetTypeID<T>();
+            const entt::id_type id = GetTypeID<T>();
 
             reverseLookup[name] = id;
 
@@ -137,9 +193,9 @@ namespace lapCore
                 { *static_cast<T*>(dst) = *static_cast<const T*>(src); },
 
                 [](const Format& data,
-                   const string& typeName) -> unique_ptr<IProjectElementData>
+                   const std::string& typeName) -> std::unique_ptr<IProjectElementData>
                 {
-                    auto ptr = make_unique<ProjectElementData<T>>();
+                    auto ptr = std::make_unique<ProjectElementData<T>>();
 
                     ptr->type = typeName;
 
@@ -160,7 +216,7 @@ namespace lapCore
 
         template <typename Format = json>
         static MiddlemanEntry<Format>*
-        TryGet(id_type id)
+        TryGet(entt::id_type id)
         {
             auto it = registry<Format>.find(id);
 
@@ -179,7 +235,7 @@ namespace lapCore
 
         template <typename Format = json>
         static MiddlemanEntry<Format>*
-        TryGet(const string& name)
+        TryGet(const std::string& name)
         {
             auto it = reverseLookup.find(name);
 

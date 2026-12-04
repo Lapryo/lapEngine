@@ -3,6 +3,7 @@
 /*
 
 WISHLIST:
+- Snapshots
 - Make projects even more compact
 - Consider ways to make projects less prone to reverse engineering
 - Add more utilities and features to the engine
@@ -12,10 +13,17 @@ what is needed!)
 - Rewrite the engine in a more modern way with no AI
 - Multithreading support
 - Persistent attribute for assets
+- Add Yoga for UI
+- Allow full control of what gets included with lapEngine
+
+TODO:
 
 */
 
 #include "app.hpp"
+#include "elements.hpp"
+#include "etypes.hpp"
+#include "eutil.hpp"
 #include "event.hpp"
 #include "system.hpp"
 

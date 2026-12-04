@@ -1,14 +1,19 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <nlohmann/json.hpp>
 #include <raylib.h>
 #include <entt/entt.hpp>
 #include <filesystem>
+#include <memory>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace lapCore
 {
-    using Object = entity;
-    using json = nlohmann::json;
 
     inline bool defaultStructsRegistered = false;
     bool
@@ -16,15 +21,15 @@ namespace lapCore
 
     struct ProjectAssetData
     {
-        string name, type;
-        filesystem::path path;
+        std::string name, type;
+        std::filesystem::path path;
 
-        unordered_map<string, string> data;
+        std::unordered_map<std::string, std::string> data;
     };
 
     struct ProjectSystemData
     {
-        string type;
+        std::string type;
         int order;
     };
 
@@ -32,9 +37,9 @@ namespace lapCore
     {
         virtual ~IProjectElementData() = default;
 
-        virtual id_type
+        virtual entt::id_type
         GetTypeID() const = 0;
-        virtual string
+        virtual std::string
         GetTypeName() const = 0;
 
         virtual void*
@@ -42,7 +47,7 @@ namespace lapCore
         virtual const void*
         GetRawData() const = 0;
 
-        virtual unique_ptr<IProjectElementData>
+        virtual std::unique_ptr<IProjectElementData>
         Clone() const = 0;
 
         json sourceJson;
@@ -50,16 +55,16 @@ namespace lapCore
 
     template <typename T> struct ProjectElementData : IProjectElementData
     {
-        string type;
+        std::string type;
         T data;
 
-        id_type
+        entt::id_type
         GetTypeID() const override
         {
-            return type_hash<T>::value();
+            return entt::type_hash<T>::value();
         }
 
-        string
+        std::string
         GetTypeName() const override
         {
             return type;
@@ -77,20 +82,20 @@ namespace lapCore
             return &data;
         }
 
-        unique_ptr<IProjectElementData>
+        std::unique_ptr<IProjectElementData>
         Clone() const override
         {
-            return make_unique<ProjectElementData<T>>(*this);
+            return std::make_unique<ProjectElementData<T>>(*this);
         }
     };
 
     struct ProjectObjectData
     {
-        optional<Object> object = nullopt;
-        string name, parent;
+        std::optional<Object> object = std::nullopt;
+        std::string name, parent;
         int index;
 
-        std::vector<unique_ptr<IProjectElementData>> elements;
+        std::vector<std::unique_ptr<IProjectElementData>> elements;
 
         ProjectObjectData() = default;
 
@@ -105,7 +110,7 @@ namespace lapCore
 
     struct ProjectInstancedPrefabData
     {
-        string prefabName;
+        std::string prefabName;
         ProjectObjectData objectData;
 
         std::vector<ProjectInstancedPrefabData> children;
@@ -113,7 +118,7 @@ namespace lapCore
 
     struct ProjectSceneData
     {
-        string name;
+        std::string name;
         std::vector<ProjectSystemData> systems;
         std::vector<ProjectObjectData> objects;
 
@@ -124,14 +129,21 @@ namespace lapCore
 
     struct Project
     {
-        string name, version;
-        filesystem::path path;
+        std::string name, version;
+        std::filesystem::path path;
 
         std::vector<ProjectAssetData> assets;
         std::vector<ProjectSceneData> scenes;
         std::vector<ProjectObjectData> prefabs;
     };
 
+    // Load either JSON or YAML (when LAP_INCLUDE_YAML is enabled).
     Project
-    LoadProject(const filesystem::path& path);
+    LoadProject(const std::filesystem::path& path);
+
+    // Export an unpacked project, preserving the schema, prefab definitions
+    // and custom elements. Relative paths use the application directory.
+    void
+    ExportProjectJSON(const std::filesystem::path& input,
+                      const std::filesystem::path& output);
 } // namespace lapCore
