@@ -2,9 +2,8 @@
 
 #include "types.hpp"
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #if LAP_INCLUDE_YAML
-#include <fkYAML/node.hpp>
 #include "yaml/conversion.hpp"
 #endif
 #include <entt/entt.hpp>
@@ -50,50 +49,21 @@ namespace lapCore
         inline void
         Merge(json& base, const json& other)
         {
-            for (auto it = other.begin(); it != other.end(); ++it)
+            for (const auto& [key, value] : other.items())
             {
-                const auto& key = it.key();
 
                 if (base.contains(key) && base[key].is_object() &&
-                    it.value().is_object())
+                    value.is_object())
                 {
-                    Merge(base[key], it.value());
+                    Merge(base[key], value);
                 }
                 else
                 {
-                    base[key] = it.value();
+                    base[key] = value;
                 }
             }
         }
     } // namespace mmJSON
-
-#if LAP_INCLUDE_YAML
-    namespace mmYAML
-    {
-        template <typename T> struct Serializer
-        {
-            static fkyaml::node
-            to_json(const T& value, SerializeContext* ctx = nullptr)
-            {
-                return FromJSON(mmJSON::Serializer<T>::to_json(value, ctx));
-            }
-
-            static void
-            from_json(T& value, const fkyaml::node& node)
-            {
-                mmJSON::Serializer<T>::from_json(value, ToJSON(node));
-            }
-        };
-
-        inline void
-        Merge(fkyaml::node& base, const fkyaml::node& other)
-        {
-            auto result = ToJSON(base);
-            mmJSON::Merge(result, ToJSON(other));
-            base = FromJSON(result);
-        }
-    } // namespace mmYAML
-#endif
 
     template <typename Format, typename T> struct MiddlemanSerializer;
 
@@ -113,24 +83,6 @@ namespace lapCore
         }
     };
 
-#if LAP_INCLUDE_YAML
-    template <typename T> struct MiddlemanSerializer<fkyaml::node, T>
-    {
-        static fkyaml::node
-        Serialize(const T& data, SerializeContext* ctx)
-        {
-            return mmYAML::Serializer<T>::to_json(data, ctx);
-        }
-
-        static void
-        Deserialize(T& data, const fkyaml::node& j)
-        {
-            mmYAML::Serializer<T>::from_json(data, j);
-        }
-    };
-
-#endif
-
     template <typename Format = json> struct MiddlemanEntry
     {
         std::string name;
@@ -143,7 +95,7 @@ namespace lapCore
         std::function<void(void*, const void*)> copy;
 
         std::function<std::unique_ptr<IProjectElementData>(const Format&,
-                                                      const std::string&)>
+                                                           const std::string&)>
             create_project_data;
 
         std::function<Format(const IProjectElementData*, SerializeContext*)>
@@ -192,8 +144,8 @@ namespace lapCore
                 [](void* dst, const void* src)
                 { *static_cast<T*>(dst) = *static_cast<const T*>(src); },
 
-                [](const Format& data,
-                   const std::string& typeName) -> std::unique_ptr<IProjectElementData>
+                [](const Format& data, const std::string& typeName)
+                    -> std::unique_ptr<IProjectElementData>
                 {
                     auto ptr = std::make_unique<ProjectElementData<T>>();
 

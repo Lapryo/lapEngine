@@ -1,20 +1,18 @@
 #pragma once
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #include <filesystem>
 #include <functional>
 #include <string>
 
 namespace lapCore
 {
-    using json = nlohmann::json;
 
     // Helpers
     std::filesystem::path
     GetGroupPath(const std::filesystem::path& replacementPath);
     std::filesystem::path
-    UnpackGroupedFile(json& fileJson,
-                      const std::filesystem::path& startingPath,
+    UnpackGroupedFile(json& fileJson, const std::filesystem::path& startingPath,
                       const std::string& category);
     std::filesystem::path
     GetDirectoryPath(json& fileJson, const std::filesystem::path& startingPath,

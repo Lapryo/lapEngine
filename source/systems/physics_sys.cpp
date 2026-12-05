@@ -18,7 +18,7 @@ namespace lapCore::SYSTEMS
         {
             if (!b2Body_IsValid(bodyMap[e]))
                 bodyMap[e] = Create2DBody(physics.bodyDef, physics.shapeDef,
-                                        physics.polygon);
+                                          physics.polygon);
         }
     }
 
@@ -43,7 +43,8 @@ namespace lapCore::SYSTEMS
             accumulator -= timeStep;
         }
 
-        auto view = scene->objects.view<ELEMENTS::Transform2D, ELEMENTS::Physics2D>();
+        auto view =
+            scene->objects.view<ELEMENTS::Transform2D, ELEMENTS::Physics2D>();
         for (auto [entity, origin, physics] : view.each())
         {
             if (b2Body_IsValid(bodyMap[entity]))
@@ -59,4 +60,4 @@ namespace lapCore::SYSTEMS
             }
         }
     }
-}
+} // namespace lapCore::SYSTEMS

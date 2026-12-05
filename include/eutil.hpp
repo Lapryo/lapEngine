@@ -2,7 +2,7 @@
 
 #include "types.hpp"
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #if LAP_USE_BOX2D
 #include <box2d/box2d.h>
 #endif
@@ -84,8 +84,6 @@ namespace lapCore
         return 0;
     }
 
-
-
     namespace EUTIL
     {
         namespace Console
@@ -106,7 +104,7 @@ namespace lapCore
         void
         WriteStringToFile(const std::string& filePath, const std::string& data);
 
-        nlohmann::json
+        lapCore::json
         ReadFileToJsonObject(const std::string& filePath,
                              bool withPrefix = true);
 
@@ -177,7 +175,8 @@ namespace lapCore
                         break;
 
                     if (it->first == UINT_MAX)
-                        throw std::overflow_error("Cannot shift beyond UINT_MAX");
+                        throw std::overflow_error(
+                            "Cannot shift beyond UINT_MAX");
 
                     keys.push_back(it->first);
 
@@ -242,7 +241,8 @@ namespace lapCore
 
             if (!stream.is_open())
             {
-                throw std::runtime_error("Could not open save file: " + filePath);
+                throw std::runtime_error("Could not open save file: " +
+                                         filePath);
             }
 
             cereal::BinaryOutputArchive archive(stream);

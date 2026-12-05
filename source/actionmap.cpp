@@ -3,15 +3,17 @@
 namespace lapCore
 {
     void
-    ActionMap::RegisterAction(const std::string& actionName, const InputEntry& entry)
+    ActionMap::RegisterAction(const std::string& actionName,
+                              const InputEntry& entry)
     {
         actions[actionName] = entry;
     }
 
     void
-    ActionMap::RegisterAction(const std::string& actionName, entt::id_type eventID,
-                              std::vector<int> codes, bool sustain,
-                              InputType inputType, ControlType controlType)
+    ActionMap::RegisterAction(const std::string& actionName,
+                              entt::id_type eventID, std::vector<int> codes,
+                              bool sustain, InputType inputType,
+                              ControlType controlType)
     {
         InputEntry entry;
         entry.key.inputType = inputType;

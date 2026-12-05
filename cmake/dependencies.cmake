@@ -4,7 +4,6 @@ include(FetchContent)
 function(fetch_library name repository branch)
     string(TOUPPER "${name}" upper_name)
 
-
     FetchContent_Declare(
         ${name}
         GIT_REPOSITORY ${repository}
@@ -21,29 +20,30 @@ function(fetch_dependencies)
     # Box2D
     # ========================================================
     if(LAP_USE_BOX2D)
-    set(BOX2D_SAMPLES OFF)
-    set(BOX2D_UNIT_TESTS OFF)
-    set(BOX2D_BENCHMARKS OFF)
-    set(BOX2D_DOCS OFF)
+        header("DOWNLOADING BOX2D")
+        set(BOX2D_SAMPLES OFF)
+        set(BOX2D_UNIT_TESTS OFF)
+        set(BOX2D_BENCHMARKS OFF)
+        set(BOX2D_DOCS OFF)
 
-    FetchContent_Declare(
-        box2d
-        GIT_REPOSITORY https://github.com/erincatto/box2d.git
-        GIT_TAG v3.2.0
-        GIT_SHALLOW TRUE
-    )
+        FetchContent_Declare(
+            box2d
+            GIT_REPOSITORY https://github.com/erincatto/box2d.git
+            GIT_TAG v3.2.0
+            GIT_SHALLOW TRUE
+        )
 
-    FetchContent_MakeAvailable(box2d)
+        FetchContent_MakeAvailable(box2d)
 
-    if(NOT TARGET box2d)
-        message(FATAL_ERROR "Failed to configure Box2D.")
-    endif()
-
+        if(NOT TARGET box2d)
+            message(FATAL_ERROR "Failed to configure Box2D.")
+        endif()
     endif()
 
     # ========================================================
     # raylib
     # ========================================================
+    header("DOWNLOADING RAYLIB")
     set(BUILD_EXAMPLES OFF)
     set(BUILD_SHARED_LIBS OFF)
 
@@ -61,6 +61,8 @@ function(fetch_dependencies)
     # ========================================================
     # cereal
     # ========================================================
+    header("DOWNLOADING CEREAL")
+
     set(JUST_INSTALL_CEREAL ON)
     set(CEREAL_INSTALL OFF)
     set(BUILD_DOC OFF)
@@ -78,6 +80,7 @@ function(fetch_dependencies)
     # ========================================================
     # EnTT
     # ========================================================
+    header("DOWNLOADING ENTT")
     set(ENTT_BUILD_TESTING OFF)
     set(ENTT_BUILD_TESTBED OFF)
     set(ENTT_BUILD_EXAMPLE OFF)
@@ -94,33 +97,25 @@ function(fetch_dependencies)
     )
 
     # ========================================================
-    # nlohmann JSON
+    # RapidYAML (both JSON and YAML)
     # ========================================================
-    set(JSON_BuildTests OFF)
-    set(JSON_Install OFF)
-    set(JSON_CI OFF)
-    set(NLOHMANN_JSON_BUILD_MODULES OFF)
-
-    fetch_library(
-        nlohmann_json
-        https://github.com/nlohmann/json.git
-        develop
+    header("DOWNLOADING RAPIDYAML")
+    set(RYML_DEFAULT_CALLBACK_USES_EXCEPTIONS ON CACHE BOOL "" FORCE)
+    set(RYML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(RYML_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(ryml
+        GIT_REPOSITORY https://github.com/biojppm/rapidyaml.git
+        GIT_TAG v0.11.1
+        GIT_SHALLOW FALSE
+        GIT_SUBMODULES_RECURSE TRUE
     )
-
-    if(LAP_INCLUDE_YAML)
-        set(FK_YAML_USE_SINGLE_HEADER ON CACHE BOOL "" FORCE)
-
-        fetch_library(
-            fkYAML
-            https://github.com/fktn-k/fkYAML.git
-            develop
-        )
-    endif()
+    FetchContent_MakeAvailable(ryml)
 
     # ========================================================
     # Dear ImGui
     # ========================================================
-    if(LAP_INCLUDE_IMGUI AND (CMAKE_CONFIGURATION_TYPES OR CMAKE_BUILD_TYPE STREQUAL "Debug"))
+    if(LAP_INCLUDE_IMGUI AND(CMAKE_CONFIGURATION_TYPES OR CMAKE_BUILD_TYPE STREQUAL "Debug"))
+        header("DOWNLOADING IMGUI")
         fetch_library(
             imgui
             https://github.com/ocornut/imgui.git
@@ -143,6 +138,7 @@ function(fetch_dependencies)
         # ====================================================
         # rlImGui
         # ====================================================
+        header("DOWNLOADING RLIMGUI")
         fetch_library(
             rlimgui
             https://github.com/raylib-extras/rlImGui.git

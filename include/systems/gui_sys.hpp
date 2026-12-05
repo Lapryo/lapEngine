@@ -62,7 +62,6 @@ namespace lapCore::SYSTEMS
         void
         HandleUIListScroll(float deltaTime);
 
-
         void
         OnUIUpdated(entt::registry&, Object object);
         void

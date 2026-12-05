@@ -3,17 +3,15 @@
 #include "eutil.hpp"
 #include "resourcemanager.hpp"
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #include "world.hpp"
 
 namespace lapCore
 {
-    using json = nlohmann::json;
 
     void
-    GetTileset(Map& map, const json& tilesetJson,
-               const std::string& filePath, unsigned int tilesetIndex,
-               ResourceManager* resources)
+    GetTileset(Map& map, const json& tilesetJson, const std::string& filePath,
+               unsigned int tilesetIndex, ResourceManager* resources)
     {
         Map::TilesetInfo tileset;
 
@@ -200,8 +198,7 @@ namespace lapCore
     }
 
     void
-    Map::LoadFromTMJ(ResourceManager* resources,
-                              const std::string& filePath)
+    Map::LoadFromTMJ(ResourceManager* resources, const std::string& filePath)
     {
         json mapJson = EUTIL::ReadFileToJsonObject(filePath, false);
 
@@ -219,8 +216,8 @@ namespace lapCore
     {
         std::vector<MapObjectData> mapObjects;
 
-        // Should i load it as children to the root? or should they be grouped by
-        // objects?
+        // Should i load it as children to the root? or should they be grouped
+        // by objects?
 
         for (const auto& layer : layers)
         {
@@ -228,8 +225,8 @@ namespace lapCore
             {
                 MapObjectData data;
 
-                std::string tileName = "tile_" + std::to_string(layer.first) + "_" +
-                                       std::to_string(tileData.id) + "_" +
+                std::string tileName = "tile_" + std::to_string(layer.first) +
+                                       "_" + std::to_string(tileData.id) + "_" +
                                        std::to_string(tileData.rect.x) + "_" +
                                        std::to_string(tileData.rect.y);
 
@@ -252,8 +249,8 @@ namespace lapCore
 
                     data.textureID = tileset->asset.textureID;
                     data.sourceRect = {(float)(column * tileSize.x),
-                                       (float)(row * tileSize.y), (float)tileSize.x,
-                                       (float)tileSize.y};
+                                       (float)(row * tileSize.y),
+                                       (float)tileSize.x, (float)tileSize.y};
 
                     data.destRect = data.sourceRect;
                     data.destRect.x = 0.f;

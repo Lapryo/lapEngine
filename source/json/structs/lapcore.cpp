@@ -22,14 +22,13 @@ WISHLIST:
 
 namespace lapCore::mmJSON
 {
-    using json = nlohmann::json;
 
     // ETYPES
 
     // RENDERABLE
     json
     Serializer<ETYPES::Renderable>::to_json(const ETYPES::Renderable& r,
-                                           SerializeContext* ctx)
+                                            SerializeContext* ctx)
     {
         return json{{"z-layer", r.zlayer},
                     {"y-sort", r.ySort},
@@ -41,7 +40,7 @@ namespace lapCore::mmJSON
     }
     void
     Serializer<ETYPES::Renderable>::from_json(ETYPES::Renderable& r,
-                                             const json& j)
+                                              const json& j)
     {
         r.zlayer = j.value("z-layer", r.zlayer);
         r.ySort = j.value("y-sort", r.ySort);
@@ -57,7 +56,7 @@ namespace lapCore::mmJSON
     // AXIS2D
     json
     Serializer<ETYPES::Axis2D>::to_json(const ETYPES::Axis2D& a,
-                                       SerializeContext* ctx)
+                                        SerializeContext* ctx)
     {
         switch (a)
         {
@@ -81,7 +80,7 @@ namespace lapCore::mmJSON
     // SCROLL SETTINGS
     json
     Serializer<ETYPES::ScrollSettings>::to_json(const ETYPES::ScrollSettings& s,
-                                               SerializeContext* ctx)
+                                                SerializeContext* ctx)
     {
         return json{{"free-mode", s.freeMode},
                     {"direction", mmJSON::Serializer<ETYPES::Axis2D>::to_json(
@@ -93,11 +92,11 @@ namespace lapCore::mmJSON
 
     void
     Serializer<ETYPES::ScrollSettings>::from_json(ETYPES::ScrollSettings& s,
-                                                 const json& j)
+                                                  const json& j)
     {
         if (j.contains("direction"))
             mmJSON::Serializer<ETYPES::Axis2D>::from_json(s.direction,
-                                                         j.at("direction"));
+                                                          j.at("direction"));
 
         s.freeMode = j.value("free-mode", s.freeMode);
 
@@ -111,7 +110,7 @@ namespace lapCore::mmJSON
     // ANIMATED
     json
     Serializer<ETYPES::Animated>::to_json(const ETYPES::Animated& a,
-                                         SerializeContext* ctx)
+                                          SerializeContext* ctx)
     {
         return json{{"active", a.active},
                     {"index", a.index},
@@ -172,8 +171,8 @@ namespace lapCore::mmJSON
         }
     }
     void
-    Serializer<ETYPES::VerticalAlignment>::from_json(ETYPES::VerticalAlignment& v,
-                                                    const json& j)
+    Serializer<ETYPES::VerticalAlignment>::from_json(
+        ETYPES::VerticalAlignment& v, const json& j)
     {
         const auto val = j.get<std::string>();
 
@@ -188,7 +187,7 @@ namespace lapCore::mmJSON
     // DIRECTION2D
     json
     Serializer<ETYPES::Direction2D>::to_json(const ETYPES::Direction2D& d,
-                                            SerializeContext* ctx)
+                                             SerializeContext* ctx)
     {
         switch (d)
         {
@@ -204,7 +203,7 @@ namespace lapCore::mmJSON
     }
     void
     Serializer<ETYPES::Direction2D>::from_json(ETYPES::Direction2D& d,
-                                              const json& j)
+                                               const json& j)
     {
         const auto val = j.get<std::string>();
 
@@ -221,7 +220,7 @@ namespace lapCore::mmJSON
     // ALIGNMENT
     json
     Serializer<ETYPES::Alignment>::to_json(const ETYPES::Alignment& a,
-                                          SerializeContext* ctx)
+                                           SerializeContext* ctx)
     {
         return json{
             {"horizontal",
@@ -232,7 +231,8 @@ namespace lapCore::mmJSON
     }
 
     void
-    Serializer<ETYPES::Alignment>::from_json(ETYPES::Alignment& a, const json& j)
+    Serializer<ETYPES::Alignment>::from_json(ETYPES::Alignment& a,
+                                             const json& j)
     {
         if (j.contains("horizontal"))
             mmJSON::Serializer<ETYPES::HorizontalAlignment>::from_json(
@@ -245,7 +245,7 @@ namespace lapCore::mmJSON
     // FRAME VECTOR
     json
     Serializer<ETYPES::FrameVector>::to_json(const ETYPES::FrameVector& v,
-                                            SerializeContext* ctx)
+                                             SerializeContext* ctx)
     {
         return json{
             {"scale", mmJSON::Serializer<Vector2>::to_json(v.scale, ctx)},
@@ -253,7 +253,7 @@ namespace lapCore::mmJSON
     }
     void
     Serializer<ETYPES::FrameVector>::from_json(ETYPES::FrameVector& v,
-                                              const json& j)
+                                               const json& j)
     {
         if (j.contains("scale"))
             mmJSON::Serializer<Vector2>::from_json(v.scale, j.at("scale"));
@@ -264,7 +264,7 @@ namespace lapCore::mmJSON
     // PADDING
     json
     Serializer<ETYPES::Padding>::to_json(const ETYPES::Padding& p,
-                                        SerializeContext* ctx)
+                                         SerializeContext* ctx)
     {
         return json{{"top", p.top},
                     {"bottom", p.bottom},
@@ -283,7 +283,7 @@ namespace lapCore::mmJSON
     // UITRANSFORM
     json
     Serializer<ETYPES::UITransform>::to_json(const ETYPES::UITransform& t,
-                                            SerializeContext* ctx)
+                                             SerializeContext* ctx)
     {
         return json{
             {"position",
@@ -297,17 +297,17 @@ namespace lapCore::mmJSON
 
     void
     Serializer<ETYPES::UITransform>::from_json(ETYPES::UITransform& t,
-                                              const json& j)
+                                               const json& j)
     {
         if (j.contains("position"))
-            mmJSON::Serializer<ETYPES::FrameVector>::from_json(t.position,
-                                                              j.at("position"));
+            mmJSON::Serializer<ETYPES::FrameVector>::from_json(
+                t.position, j.at("position"));
         if (j.contains("size"))
             mmJSON::Serializer<ETYPES::FrameVector>::from_json(t.size,
-                                                              j.at("size"));
+                                                               j.at("size"));
         if (j.contains("anchor"))
             mmJSON::Serializer<ETYPES::FrameVector>::from_json(t.anchor,
-                                                              j.at("anchor"));
+                                                               j.at("anchor"));
 
         t.rotation = j.value("rotation", t.rotation);
     }
@@ -413,8 +413,8 @@ namespace lapCore::mmJSON
                                            SerializeContext* ctx)
     {
         return json{
-            {"renderable",
-             mmJSON::Serializer<ETYPES::Renderable>::to_json(f.renderable, ctx)},
+            {"renderable", mmJSON::Serializer<ETYPES::Renderable>::to_json(
+                               f.renderable, ctx)},
             {"transform", mmJSON::Serializer<ETYPES::UITransform>::to_json(
                               f.transform, ctx)}};
     }
@@ -435,8 +435,8 @@ namespace lapCore::mmJSON
 
     // UILIST SPREADING
     json
-    Serializer<ETYPES::UIListSpreading>::to_json(const ETYPES::UIListSpreading& s,
-                                                SerializeContext* ctx)
+    Serializer<ETYPES::UIListSpreading>::to_json(
+        const ETYPES::UIListSpreading& s, SerializeContext* ctx)
     {
         switch (s)
         {
@@ -456,7 +456,7 @@ namespace lapCore::mmJSON
     }
     void
     Serializer<ETYPES::UIListSpreading>::from_json(ETYPES::UIListSpreading& s,
-                                                  const json& j)
+                                                   const json& j)
     {
         const auto& value = j.get<std::string>();
         if (value == "bunch-start")
@@ -537,7 +537,7 @@ namespace lapCore::mmJSON
             for (const auto& colorPt : j.at("colors-points"))
             {
                 g.colorPoints.push_back(
-                    {colorPt[0], colorPt[1], colorPt[2], colorPt[3]});
+                    {colorPt[0].get<unsigned char>(), colorPt[1].get<unsigned char>(), colorPt[2].get<unsigned char>(), colorPt[3].get<unsigned char>()});
             }
         }
         g.angle = j.value("angle", g.angle);
@@ -573,7 +573,7 @@ namespace lapCore::mmJSON
                 s.renderable, j.at("renderable"));
         if (j.contains("animated"))
             mmJSON::Serializer<ETYPES::Animated>::from_json(s.animated,
-                                                           j.at("animated"));
+                                                            j.at("animated"));
 
         if (j.contains("source-rect"))
             mmJSON::Serializer<Rectangle>::from_json(s.sourceRect,
@@ -659,10 +659,10 @@ namespace lapCore::mmJSON
 
         if (j.contains("alignment"))
             mmJSON::Serializer<ETYPES::Alignment>::from_json(l.alignment,
-                                                            j.at("alignment"));
+                                                             j.at("alignment"));
         if (j.contains("padding"))
             mmJSON::Serializer<ETYPES::Padding>::from_json(l.padding,
-                                                          j.at("padding"));
+                                                           j.at("padding"));
     }
 #endif
 
@@ -732,7 +732,7 @@ namespace lapCore::mmJSON
                 b.eventCallbacks, j.at("event-callbacks"));
         if (j.contains("bounds"))
             mmJSON::Serializer<ETYPES::UITransform>::from_json(b.bounds,
-                                                              j.at("bounds"));
+                                                               j.at("bounds"));
 
         b.inheritsUI = j.value("inherits-ui", b.inheritsUI);
         b.active = j.value("active", b.active);
@@ -776,7 +776,7 @@ namespace lapCore::mmJSON
     {
         return json{{GET_FORMER_HASHED(param.id),
                      std::visit([](const auto& actualValue) -> json
-                           { return actualValue; }, param.value)},
+                                { return actualValue; }, param.value)},
                     {"active", param.active}};
     }
 #endif

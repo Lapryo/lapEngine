@@ -53,7 +53,7 @@ namespace lapCore
         {
             for (const auto& [key, value] : assetJson.at("data").items())
             {
-                asset.data[key] = value;
+                asset.data[key] = value.get<std::string>();
             }
         }
 
@@ -111,7 +111,8 @@ namespace lapCore
         auto entry = Middleman::TryGet(type);
         if (!entry)
         {
-            EUTIL::dbgln("Unknown or disabled element: " + type, ETYPES::LogType::WARNING);
+            EUTIL::dbgln("Unknown or disabled element: " + type,
+                         ETYPES::LogType::WARNING);
             return nullptr;
         }
 
@@ -173,7 +174,8 @@ namespace lapCore
         auto entry = Middleman::TryGet(type);
         if (!entry)
         {
-            EUTIL::dbgln("Unknown or disabled element: " + type, ETYPES::LogType::WARNING);
+            EUTIL::dbgln("Unknown or disabled element: " + type,
+                         ETYPES::LogType::WARNING);
             return nullptr;
         }
 
@@ -212,7 +214,7 @@ namespace lapCore
 
         // Merge into a clone of the original data, rather than replacing
         // unspecified fields with reflection defaults.
-        // nlohmann::json's merge_patch mutates the target in place.
+        // merge_patch applies RFC 7396 overrides in place.
         // This guarantees that {"text": "test"} overwrites the
         // inherited ui-text-label text, regardless of the behavior
         // of the project's mmJSON::Merge helper.

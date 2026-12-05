@@ -2,7 +2,7 @@
 
 #include "types.hpp"
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #include <raylib.h>
 #include <entt/entt.hpp>
 #include <filesystem>

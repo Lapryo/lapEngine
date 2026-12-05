@@ -99,7 +99,7 @@ namespace lapCore
         bool switchingScene = false;
         Scene* pendingScene = nullptr;
         std::function<void()> preloadSceneCallback = nullptr;
-        std::function<void()> predrawCallback = nullptr;
+        std::function<void()> postDrawCallback = nullptr;
 
         std::unordered_map<std::string, ActionMap> actionMaps;
         ActionMap* currentActionMap = nullptr;

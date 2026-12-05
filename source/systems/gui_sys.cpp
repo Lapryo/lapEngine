@@ -11,12 +11,13 @@ namespace lapCore::SYSTEMS
 {
     namespace
     {
-        Rectangle CanvasRect(const Scene* scene)
+        Rectangle
+        CanvasRect(const Scene* scene)
         {
             const auto size = scene->world->window.logical_resolution;
             return {0.f, 0.f, size.x, size.y};
         }
-    }
+    } // namespace
     void
     GUISystem::InvalidateSubtree(Object object)
     {
@@ -51,7 +52,8 @@ namespace lapCore::SYSTEMS
             frame.renderable.inUIList = false;
         for (auto [entity, button] : registry.view<ELEMENTS::UIButton>().each())
             button.inUIList = false;
-        for (auto [entity, text] : registry.view<ELEMENTS::UITextLabel>().each())
+        for (auto [entity, text] :
+             registry.view<ELEMENTS::UITextLabel>().each())
             text.frame.renderable.inUIList = false;
         for (auto [entity, image] : registry.view<ELEMENTS::UIImage>().each())
             image.sprite.renderable.inUIList = false;
@@ -140,7 +142,6 @@ namespace lapCore::SYSTEMS
             p->sprite.renderable.listVisible = visible;
     }
 
-
     void
     GUISystem::MarkUIDirty(Object object)
     {
@@ -151,51 +152,58 @@ namespace lapCore::SYSTEMS
     GUISystem::Connect()
     {
         auto& registry = scene->objects;
-        registry.on_update<ELEMENTS::UIFrame>().connect<&GUISystem::OnUIUpdated>(*this);
-        registry.on_update<ELEMENTS::UIButton>().connect<&GUISystem::OnUIUpdated>(*this);
-        registry.on_update<ELEMENTS::UITextLabel>().connect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_update<ELEMENTS::UIImage>().connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIFrame>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIButton>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UITextLabel>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIImage>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
 
-        registry.on_construct<ELEMENTS::UIFrame>().connect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_construct<ELEMENTS::UIButton>().connect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_construct<ELEMENTS::UITextLabel>().connect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_construct<ELEMENTS::UIImage>().connect<&GUISystem::OnUIUpdated>(
-            *this);
+        registry.on_construct<ELEMENTS::UIFrame>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_construct<ELEMENTS::UIButton>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_construct<ELEMENTS::UITextLabel>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_construct<ELEMENTS::UIImage>()
+            .connect<&GUISystem::OnUIUpdated>(*this);
 
         // Component removals are rare. Cleanup is cheaper than clearing every
         // UIFrame in scenes that contain no UILists at all.
-        registry.on_destroy<ELEMENTS::UIList>().connect<&GUISystem::OnListDestroyed>(*this);
-        registry.on_destroy<ELEMENTS::UIFrame>().connect<&GUISystem::OnFrameDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIList>()
+            .connect<&GUISystem::OnListDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIFrame>()
+            .connect<&GUISystem::OnFrameDestroyed>(*this);
     }
 
     void
     GUISystem::Disconnect()
     {
         auto& registry = scene->objects;
-        registry.on_update<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_update<ELEMENTS::UIButton>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_update<ELEMENTS::UITextLabel>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_update<ELEMENTS::UIImage>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
+        registry.on_update<ELEMENTS::UIFrame>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIButton>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UITextLabel>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_update<ELEMENTS::UIImage>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
 
-        registry.on_construct<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
-        registry.on_construct<ELEMENTS::UIButton>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
+        registry.on_construct<ELEMENTS::UIFrame>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
+        registry.on_construct<ELEMENTS::UIButton>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
         registry.on_construct<ELEMENTS::UITextLabel>()
             .disconnect<&GUISystem::OnUIUpdated>(*this);
-        registry.on_construct<ELEMENTS::UIImage>().disconnect<&GUISystem::OnUIUpdated>(
-            *this);
+        registry.on_construct<ELEMENTS::UIImage>()
+            .disconnect<&GUISystem::OnUIUpdated>(*this);
 
-        registry.on_destroy<ELEMENTS::UIList>().disconnect<&GUISystem::OnListDestroyed>(*this);
-        registry.on_destroy<ELEMENTS::UIFrame>().disconnect<&GUISystem::OnFrameDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIList>()
+            .disconnect<&GUISystem::OnListDestroyed>(*this);
+        registry.on_destroy<ELEMENTS::UIFrame>()
+            .disconnect<&GUISystem::OnFrameDestroyed>(*this);
     }
 
     void
@@ -227,7 +235,8 @@ namespace lapCore::SYSTEMS
         Rectangle parentRect{};
         if (node->parent == scene->root || node->parent == entt::null)
             parentRect = CanvasRect(scene);
-        else if (auto* parentTransform = ELEMENTS::GetUITransform(scene, node->parent))
+        else if (auto* parentTransform =
+                     ELEMENTS::GetUITransform(scene, node->parent))
             parentRect = ResolveUI(node->parent, *parentTransform);
         else
             return {}; // Matches the existing non-UI-parent behavior.
@@ -266,11 +275,13 @@ namespace lapCore::SYSTEMS
             !registry.storage<ELEMENTS::UIList>().empty())
             return false;
 
-        const auto* rootFrame = registry.try_get<ELEMENTS::UIFrame>(scene->root);
+        const auto* rootFrame =
+            registry.try_get<ELEMENTS::UIFrame>(scene->root);
         if (!rootFrame)
             return false;
 
-        const bool parentVisible = EUTIL::isRenderableVisible(rootFrame->renderable);
+        const bool parentVisible =
+            EUTIL::isRenderableVisible(rootFrame->renderable);
 
         for (auto [entity, frame] : registry.view<ELEMENTS::UIFrame>().each())
         {
@@ -297,7 +308,8 @@ namespace lapCore::SYSTEMS
             if (button.bounds.dirty)
                 ResolveUI(entity, button.bounds);
 
-        for (auto [entity, text] : registry.view<ELEMENTS::UITextLabel>().each())
+        for (auto [entity, text] :
+             registry.view<ELEMENTS::UITextLabel>().each())
             if (text.frame.transform.dirty)
                 ResolveUI(entity, text.frame.transform);
 
@@ -307,7 +319,8 @@ namespace lapCore::SYSTEMS
     }
 
     void
-    GUISystem::ApplyUIVisibility(Object object, bool parentVisible, bool hasParent)
+    GUISystem::ApplyUIVisibility(Object object, bool parentVisible,
+                                 bool hasParent)
     {
         const auto* node = scene->GetObject(object);
         if (!node)
@@ -315,8 +328,9 @@ namespace lapCore::SYSTEMS
 
         ApplyInheritedVisibility(object, hasParent ? parentVisible : true);
 
-        const bool visible =
-            ELEMENTS::isUIObject(scene, object) ? ELEMENTS::GetUIVisible(scene, object) : parentVisible;
+        const bool visible = ELEMENTS::isUIObject(scene, object)
+                                 ? ELEMENTS::GetUIVisible(scene, object)
+                                 : parentVisible;
 
         for (const auto& [index, child] : node->children)
             ApplyUIVisibility(child, visible, true);
@@ -333,7 +347,7 @@ namespace lapCore::SYSTEMS
     GetUIListScrollSize(const ELEMENTS::UIList& list, const Rectangle& listRect)
     {
         return EUTIL::FrameVectorToVec2(list.scrollSize,
-                                 {listRect.width, listRect.height});
+                                        {listRect.width, listRect.height});
     }
 
     Vector2
@@ -427,8 +441,9 @@ namespace lapCore::SYSTEMS
         AssignListRect(ETYPES::UITransform& transform, const Rectangle& slot)
         {
             const Rectangle rect = ResolveUITransform(transform, slot);
-            const bool changed = !EUTIL::RectEquals(transform.absoluteRect, rect) ||
-                                 !EUTIL::RectEquals(transform.parentAbsRect, slot);
+            const bool changed =
+                !EUTIL::RectEquals(transform.absoluteRect, rect) ||
+                !EUTIL::RectEquals(transform.parentAbsRect, slot);
             transform.parentAbsRect = slot;
             transform.absoluteRect = rect;
             transform.dirty = false;
@@ -450,7 +465,8 @@ namespace lapCore::SYSTEMS
         const Vector2 scrollSize = GetUIListScrollSize(*list, viewport);
         const Vector2 cellSize =
             EUTIL::FrameVectorToVec2(list->displaySize, scrollSize);
-        const bool vertical = list->settings.direction == ETYPES::Axis2D::VERTICAL;
+        const bool vertical =
+            list->settings.direction == ETYPES::Axis2D::VERTICAL;
         const float cellLength = vertical ? cellSize.y : cellSize.x;
         const float contentLength = vertical ? scrollSize.y : scrollSize.x;
         const std::size_t count = node->children.size();
@@ -524,7 +540,8 @@ namespace lapCore::SYSTEMS
                 continue;
             // Nested lists are processed recursively by their parent list.
             if (node->parent != entt::null &&
-                registry.all_of<ELEMENTS::UIList, ELEMENTS::UIFrame>(node->parent))
+                registry.all_of<ELEMENTS::UIList, ELEMENTS::UIFrame>(
+                    node->parent))
                 continue;
             ArrangeUIList(entity);
         }
@@ -600,7 +617,8 @@ namespace lapCore::SYSTEMS
                 continue;
 
             const Vector2 content = GetUIListScrollSize(list, viewport);
-            const bool vertical = list.settings.direction == ETYPES::Axis2D::VERTICAL;
+            const bool vertical =
+                list.settings.direction == ETYPES::Axis2D::VERTICAL;
             const float maxScroll =
                 std::max(0.0f, vertical ? content.y - viewport.height
                                         : content.x - viewport.width);

@@ -19,8 +19,8 @@ namespace lapCore
         // Retained scenes keep their SoundPoints (and raylib playback handles)
         // alive. An inactive scene no longer updates, so its SoundSystem cannot
         // stop or pause playback on its own. Do it at the World scene-switch
-        // boundary. Keep the initialized/playing state intact so returning to the
-        // scene can resume its audio without recreating audio resources.
+        // boundary. Keep the initialized/playing state intact so returning to
+        // the scene can resume its audio without recreating audio resources.
         void
         PauseSceneAudio(Scene* scene, bool paused)
         {
@@ -50,8 +50,8 @@ namespace lapCore
                 }
                 else
                 {
-                    // Non-streaming sounds are paused independently of their volume
-                    // category.
+                    // Non-streaming sounds are paused independently of their
+                    // volume category.
                     if (!IsSoundValid(sound.soundPlayback))
                         continue;
                     if (paused)
@@ -104,7 +104,8 @@ namespace lapCore
 
         if (GetScene(scene->id))
         {
-            EUTIL::dbgln("Cannot add duplicate scene ID.", ETYPES::LogType::ERROR);
+            EUTIL::dbgln("Cannot add duplicate scene ID.",
+                         ETYPES::LogType::ERROR);
             return nullptr;
         }
 
@@ -121,7 +122,7 @@ namespace lapCore
             std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
         {
             EUTIL::dbgln("Scene switch rejected: target is not owned by World.",
-                  ETYPES::LogType::ERROR);
+                         ETYPES::LogType::ERROR);
             switchingScene = false;
             pendingScene = nullptr;
             preloadSceneCallback = nullptr;
@@ -164,7 +165,8 @@ namespace lapCore
         if (Scene* target = GetScene(mainID))
             mainScene = target;
         else
-            EUTIL::dbgln("Requested initial scene was not found.", ETYPES::LogType::WARNING);
+            EUTIL::dbgln("Requested initial scene was not found.",
+                         ETYPES::LogType::WARNING);
     }
 
     Scene*
@@ -183,7 +185,7 @@ namespace lapCore
             std::find(scenes.begin(), scenes.end(), scene) == scenes.end())
         {
             EUTIL::dbgln("Scene switch rejected: unknown scene pointer.",
-                  ETYPES::LogType::WARNING);
+                         ETYPES::LogType::WARNING);
             return;
         }
 
@@ -194,7 +196,8 @@ namespace lapCore
     }
 
     void
-    World::SwitchScene(entt::id_type sceneID, std::function<void()> preloadCallback)
+    World::SwitchScene(entt::id_type sceneID,
+                       std::function<void()> preloadCallback)
     {
         SwitchScene(GetScene(sceneID), std::move(preloadCallback));
     }
@@ -220,42 +223,42 @@ namespace lapCore
     }
 
     WindowProperties
-    LoadWindowProperties(const nlohmann::json& windowJson)
+    LoadWindowProperties(const lapCore::json& windowJson)
     {
         WindowProperties window_properties;
 
         if (windowJson.contains("title"))
-            window_properties.title = windowJson["title"];
+            window_properties.title = windowJson["title"].get<std::string>();
 
         if (windowJson.contains("resolution"))
-            window_properties.resolution = {windowJson["resolution"].at(0),
-                                            windowJson["resolution"].at(1)};
+            window_properties.resolution = {windowJson["resolution"].at(0).get<float>(),
+                                            windowJson["resolution"].at(1).get<float>()};
 
         if (windowJson.contains("logical-resolution"))
             window_properties.logical_resolution = {
-                windowJson["logical-resolution"].at(0),
-                windowJson["logical-resolution"].at(1)};
+                windowJson["logical-resolution"].at(0).get<float>(),
+                windowJson["logical-resolution"].at(1).get<float>()};
 
         if (windowJson.contains("fullscreen"))
-            window_properties.fullscreen = windowJson["fullscreen"];
+            window_properties.fullscreen = windowJson["fullscreen"].get<bool>();
 
         if (windowJson.contains("borderless"))
-            window_properties.borderless = windowJson["borderless"];
+            window_properties.borderless = windowJson["borderless"].get<bool>();
 
         if (windowJson.contains("decorated"))
-            window_properties.decorated = windowJson["decorated"];
+            window_properties.decorated = windowJson["decorated"].get<bool>();
 
         if (windowJson.contains("resizable"))
-            window_properties.resizable = windowJson["resizable"];
+            window_properties.resizable = windowJson["resizable"].get<bool>();
 
         if (windowJson.contains("vsync"))
-            window_properties.vsync = windowJson["vsync"];
+            window_properties.vsync = windowJson["vsync"].get<bool>();
 
         if (windowJson.contains("infinite-fps"))
-            window_properties.infinite_fps = windowJson["infinite-fps"];
+            window_properties.infinite_fps = windowJson["infinite-fps"].get<bool>();
 
         if (windowJson.contains("max-fps"))
-            window_properties.max_fps = windowJson["max-fps"];
+            window_properties.max_fps = windowJson["max-fps"].get<unsigned int>();
 
         return window_properties;
     }
@@ -364,7 +367,8 @@ namespace lapCore
                 auto font = LoadFont(assetPath.c_str());
                 if (!IsFontValid(font))
                 {
-                    EUTIL::dbgln("Failed to load font: " + assetPath, ETYPES::LogType::ERROR);
+                    EUTIL::dbgln("Failed to load font: " + assetPath,
+                                 ETYPES::LogType::ERROR);
 
                     continue;
                 }
@@ -573,9 +577,10 @@ namespace lapCore
                         }
                         else if (data.second == "lapmap")
                         {
-                            EUTIL::dbgln("Loading lapmap format is not yet implemented! "
-                                  "Map is empty.",
-                                  ETYPES::LogType::WARNING);
+                            EUTIL::dbgln(
+                                "Loading lapmap format is not yet implemented! "
+                                "Map is empty.",
+                                ETYPES::LogType::WARNING);
                         }
                     }
                 }
@@ -591,8 +596,8 @@ namespace lapCore
             }
             else
                 EUTIL::dbgln("Unknown asset type: " + asset.type +
-                          " for asset: " + asset.name,
-                      ETYPES::LogType::WARNING);
+                                 " for asset: " + asset.name,
+                             ETYPES::LogType::WARNING);
         }
     }
 
@@ -602,20 +607,22 @@ namespace lapCore
         std::string fileStr = EUTIL::ReadFileToString(settingsFilePath);
         if (fileStr == "")
         {
-            EUTIL::dbgln("Could not get settings file, loading default for window.",
-                  ETYPES::LogType::NOTICE);
+            EUTIL::dbgln(
+                "Could not get settings file, loading default for window.",
+                ETYPES::LogType::NOTICE);
             window = WindowProperties();
             return;
         }
 
-        auto settingsJson = nlohmann::json::parse(fileStr);
+        auto settingsJson = lapCore::json::parse(fileStr);
         window = LoadWindowProperties(settingsJson["window"]);
     }
 
     void
     World::LoadWindow()
     {
-        InitWindow(window.resolution.x, window.resolution.y, window.title.c_str());
+        InitWindow(window.resolution.x, window.resolution.y,
+                   window.title.c_str());
         if (!IsAudioDeviceReady())
             InitAudioDevice();
 

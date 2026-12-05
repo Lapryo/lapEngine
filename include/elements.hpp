@@ -13,8 +13,6 @@
 namespace lapCore
 {
 
-
-
     namespace ELEMENTS
     {
         /**
@@ -34,8 +32,8 @@ namespace lapCore
                 destRect{0, 0, 0, 0}; ///< Used for animations primarily,
                                       ///< other uses are possible
             bool flipX = false, flipY = false,
-                flipD = false; ///< Flags for flipping the sprite
-                               ///< horizontally, vertically, and diagonally
+                 flipD = false; ///< Flags for flipping the sprite
+                                ///< horizontally, vertically, and diagonally
 
             entt::id_type textureID{
                 0}; ///< The ID of the texture to be used for the sprite
@@ -306,16 +304,16 @@ namespace lapCore
         {
             return false
 #if LAP_INCLUDE_ELEMENT_UIFRAME
-                || scene->objects.all_of<UIFrame>(object)
+                   || scene->objects.all_of<UIFrame>(object)
 #endif
 #if LAP_INCLUDE_ELEMENT_UIBUTTON
-                || scene->objects.all_of<UIButton>(object)
+                   || scene->objects.all_of<UIButton>(object)
 #endif
 #if LAP_INCLUDE_ELEMENT_UITEXT_LABEL
-                || scene->objects.all_of<UITextLabel>(object)
+                   || scene->objects.all_of<UITextLabel>(object)
 #endif
 #if LAP_INCLUDE_ELEMENT_UIIMAGE
-                || scene->objects.all_of<UIImage>(object)
+                   || scene->objects.all_of<UIImage>(object)
 #endif
                 ;
         }

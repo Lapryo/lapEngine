@@ -6,6 +6,8 @@ add_library(lapEngine STATIC
     source/json/structs/lapcore.cpp
     source/json/structs/raylib.cpp
     source/json/unpacker.cpp
+    source/json/value.cpp
+    source/json/rapidyaml.cpp
     source/map.cpp
     source/project/deserializer.cpp
     source/project/project.cpp
@@ -16,16 +18,14 @@ add_library(lapEngine STATIC
     source/scene.cpp
     source/world.cpp
 )
+
 add_library(lap::engine ALIAS lapEngine)
 target_compile_features(lapEngine PUBLIC cxx_std_20)
 set_target_properties(lapEngine PROPERTIES CXX_EXTENSIONS OFF)
 
-target_link_libraries(lapEngine PUBLIC raylib nlohmann_json::nlohmann_json EnTT::EnTT cereal::cereal)
+target_link_libraries(lapEngine PUBLIC raylib EnTT::EnTT cereal::cereal)
+target_link_libraries(lapEngine PRIVATE ryml::ryml)
 lap_configure_features(lapEngine)
-
-if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    target_compile_options(lapEngine PRIVATE "SHELL:-include nlohmann/json.hpp")
-endif()
 
 if(LAP_BUILD_EXAMPLES)
     add_subdirectory(examples/blank_window)

@@ -3,7 +3,6 @@
 
 namespace lapCore::mmJSON
 {
-    using json = nlohmann::json;
 
     // VECTOR2
     json

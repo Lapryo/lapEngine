@@ -76,8 +76,8 @@ namespace lapCore::ETYPES
         BUNCH_MIDDLE, // - 1 - 2 - 3 -
         BUNCH_END,    // -- 1 - 2 - 3
         EVENLY,       // - 1 - 2 - 3 - .. NOT THE SAME AS BUNCH_MIDDLE,
-                        // ELEMENTS ARE DISTRIBUTED EQUALLY WITH SPACE ON
-                        // BOTH ENDS
+                      // ELEMENTS ARE DISTRIBUTED EQUALLY WITH SPACE ON
+                      // BOTH ENDS
         DISTANCING    // 1 -- 2 -- 3
     };
 
@@ -93,7 +93,7 @@ namespace lapCore::ETYPES
         float rotation{0.f};
 
         bool dirty{true}; // If true, the parentAbsRect and absoluteRect
-                            // will be recalculated on the next update
+                          // will be recalculated on the next update
     };
 
     struct Renderable

@@ -1,11 +1,10 @@
 #pragma once
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #include "project/project.hpp"
 
 namespace lapCore
 {
-    using json = nlohmann::json;
     using ElementDataPtr = std::unique_ptr<IProjectElementData>;
 
     std::vector<ProjectAssetData>

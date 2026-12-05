@@ -13,11 +13,12 @@ namespace lapCore::SYSTEMS
 {
     namespace
     {
-        // Preserve authored newlines. Wrap words inside the frame; an individual
-        // oversize word wraps by UTF-8 codepoint instead of overflowing the panel.
+        // Preserve authored newlines. Wrap words inside the frame; an
+        // individual oversize word wraps by UTF-8 codepoint instead of
+        // overflowing the panel.
         std::vector<std::string>
-        WrapLabelText(const std::string& text, Font font, float size, float spacing,
-                      float maxWidth)
+        WrapLabelText(const std::string& text, Font font, float size,
+                      float spacing, float maxWidth)
         {
             std::vector<std::string> lines;
             if (maxWidth <= 0.f)
@@ -55,9 +56,9 @@ namespace lapCore::SYSTEMS
                 {
                     const unsigned char c = static_cast<unsigned char>(word[i]);
                     const std::size_t span = (c < 0x80)   ? 1
-                                        : (c < 0xE0) ? 2
-                                        : (c < 0xF0) ? 3
-                                                     : 4;
+                                             : (c < 0xE0) ? 2
+                                             : (c < 0xF0) ? 3
+                                                          : 4;
                     const std::string glyph =
                         word.substr(i, std::min(span, word.size() - i));
                     if (!line.empty() && !fits(line + glyph))
@@ -93,10 +94,12 @@ namespace lapCore::SYSTEMS
         };
 
         Vector2
-        GetAnchor(const ETYPES::UITransform& transform, float width, float height)
+        GetAnchor(const ETYPES::UITransform& transform, float width,
+                  float height)
         {
-            return {width * transform.anchor.scale.x + transform.anchor.offset.x,
-                    height * transform.anchor.scale.y + transform.anchor.offset.y};
+            return {
+                width * transform.anchor.scale.x + transform.anchor.offset.x,
+                height * transform.anchor.scale.y + transform.anchor.offset.y};
         }
 
         // Screen-space UI has already been positioned (including its anchor)
@@ -122,25 +125,28 @@ namespace lapCore::SYSTEMS
                 // canvas for its scale-based position/size components.
                 if (parent.width == 0.0f && parent.height == 0.0f)
                 {
-                    const Vector2 size = scene->world->window.logical_resolution;
+                    const Vector2 size =
+                        scene->world->window.logical_resolution;
                     parent = {0.0f, 0.0f, size.x, size.y};
                 }
 
-                const float width =
-                    parent.width * transform.size.scale.x + transform.size.offset.x;
+                const float width = parent.width * transform.size.scale.x +
+                                    transform.size.offset.x;
                 const float height = parent.height * transform.size.scale.y +
                                      transform.size.offset.y;
                 const Vector2 anchor = GetAnchor(transform, width, height);
 
-                out.rect = {parent.x + parent.width * transform.position.scale.x +
-                                transform.position.offset.x - anchor.x,
-                            parent.y + parent.height * transform.position.scale.y +
-                                transform.position.offset.y - anchor.y,
-                            width, height};
+                out.rect = {
+                    parent.x + parent.width * transform.position.scale.x +
+                        transform.position.offset.x - anchor.x,
+                    parent.y + parent.height * transform.position.scale.y +
+                        transform.position.offset.y - anchor.y,
+                    width, height};
 
                 // Transform2D is physics-owned, not a second set of UI layout
                 // parameters. Its position is the Box2D body's world position.
-                if (const auto* physics = registry.try_get<ELEMENTS::Transform2D>(entity))
+                if (const auto* physics =
+                        registry.try_get<ELEMENTS::Transform2D>(entity))
                 {
                     out.rect.x += physics->position.x;
                     out.rect.y += physics->position.y;
@@ -164,7 +170,8 @@ namespace lapCore::SYSTEMS
         }
 
         // Returns a conservative axis-aligned bound in the same coordinate
-        // system as geometry.rect; culling MUST happen after physics translation.
+        // system as geometry.rect; culling MUST happen after physics
+        // translation.
         Rectangle
         RotatedBounds(const DrawGeometry& geometry)
         {
@@ -181,7 +188,8 @@ namespace lapCore::SYSTEMS
             const Vector2 corners[4] = {
                 {-geometry.anchor.x, -geometry.anchor.y},
                 {rect.width - geometry.anchor.x, -geometry.anchor.y},
-                {rect.width - geometry.anchor.x, rect.height - geometry.anchor.y},
+                {rect.width - geometry.anchor.x,
+                 rect.height - geometry.anchor.y},
                 {-geometry.anchor.x, rect.height - geometry.anchor.y}};
 
             float minX = std::numeric_limits<float>::infinity();
@@ -206,7 +214,8 @@ namespace lapCore::SYSTEMS
         // not the visible rectangle's top-left corner. Preserve that behavior.
         // DrawTexturePro itself receives the pivot as destination.x/y.
         DrawGeometry
-        GetSpriteGeometry(const ELEMENTS::Sprite& sprite, const ELEMENTS::Transform2D* physics,
+        GetSpriteGeometry(const ELEMENTS::Sprite& sprite,
+                          const ELEMENTS::Transform2D* physics,
                           bool isScreenSpace)
         {
             Rectangle destination = sprite.destRect;
@@ -223,8 +232,9 @@ namespace lapCore::SYSTEMS
 
             DrawGeometry out{};
             out.anchor = {destination.width * 0.5f, destination.height * 0.5f};
-            out.rect = {destination.x - out.anchor.x, destination.y - out.anchor.y,
-                        destination.width, destination.height};
+            out.rect = {destination.x - out.anchor.x,
+                        destination.y - out.anchor.y, destination.width,
+                        destination.height};
             out.rotation = rotation;
             return out;
         }
@@ -263,19 +273,19 @@ namespace lapCore::SYSTEMS
     RenderSystem::Connect()
     {
         auto& registry = scene->objects;
-        registry.on_construct<ELEMENTS::Sprite>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
-        registry.on_update<ELEMENTS::Sprite>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
-        registry.on_destroy<ELEMENTS::Sprite>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
+        registry.on_construct<ELEMENTS::Sprite>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
+        registry.on_update<ELEMENTS::Sprite>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
+        registry.on_destroy<ELEMENTS::Sprite>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
 
         registry.on_construct<ELEMENTS::UIImage>()
             .connect<&RenderSystem::OnRenderableUpdated>(*this);
-        registry.on_update<ELEMENTS::UIImage>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
-        registry.on_destroy<ELEMENTS::UIImage>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
+        registry.on_update<ELEMENTS::UIImage>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
+        registry.on_destroy<ELEMENTS::UIImage>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
 
         registry.on_construct<ELEMENTS::UITextLabel>()
             .connect<&RenderSystem::OnRenderableUpdated>(*this);
@@ -286,10 +296,10 @@ namespace lapCore::SYSTEMS
 
         registry.on_construct<ELEMENTS::UIFrame>()
             .connect<&RenderSystem::OnRenderableUpdated>(*this);
-        registry.on_update<ELEMENTS::UIFrame>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
-        registry.on_destroy<ELEMENTS::UIFrame>().connect<&RenderSystem::OnRenderableUpdated>(
-            *this);
+        registry.on_update<ELEMENTS::UIFrame>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
+        registry.on_destroy<ELEMENTS::UIFrame>()
+            .connect<&RenderSystem::OnRenderableUpdated>(*this);
     }
 
     void
@@ -298,8 +308,8 @@ namespace lapCore::SYSTEMS
         auto& registry = scene->objects;
         registry.on_construct<ELEMENTS::Sprite>()
             .disconnect<&RenderSystem::OnRenderableUpdated>(*this);
-        registry.on_update<ELEMENTS::Sprite>().disconnect<&RenderSystem::OnRenderableUpdated>(
-            *this);
+        registry.on_update<ELEMENTS::Sprite>()
+            .disconnect<&RenderSystem::OnRenderableUpdated>(*this);
         registry.on_destroy<ELEMENTS::Sprite>()
             .disconnect<&RenderSystem::OnRenderableUpdated>(*this);
 
@@ -352,10 +362,12 @@ namespace lapCore::SYSTEMS
                                   image.sprite.renderable.isScreenSpace,
                                   RenderType::Image});
 
-        for (auto [entity, text] : registry.view<ELEMENTS::UITextLabel>().each())
-            renderList.push_back(
-                {entity, text.frame.renderable.zlayer, text.frame.renderable.ySort,
-                 text.frame.renderable.isScreenSpace, RenderType::Text});
+        for (auto [entity, text] :
+             registry.view<ELEMENTS::UITextLabel>().each())
+            renderList.push_back({entity, text.frame.renderable.zlayer,
+                                  text.frame.renderable.ySort,
+                                  text.frame.renderable.isScreenSpace,
+                                  RenderType::Text});
 
         for (auto [entity, frame] : registry.view<ELEMENTS::UIFrame>().each())
         {
@@ -368,14 +380,14 @@ namespace lapCore::SYSTEMS
         }
 
         std::sort(renderList.begin(), renderList.end(),
-             [](const auto& a, const auto& b)
-             {
-                 if (a.isScreenSpace != b.isScreenSpace)
-                     return !a.isScreenSpace;
-                 if (a.zlayer != b.zlayer)
-                     return a.zlayer < b.zlayer;
-                 return a.ySort < b.ySort;
-             });
+                  [](const auto& a, const auto& b)
+                  {
+                      if (a.isScreenSpace != b.isScreenSpace)
+                          return !a.isScreenSpace;
+                      if (a.zlayer != b.zlayer)
+                          return a.zlayer < b.zlayer;
+                      return a.ySort < b.ySort;
+                  });
 
         needsResort = false;
     }
@@ -387,8 +399,9 @@ namespace lapCore::SYSTEMS
         if (needsResort)
             RebuildRenderList();
 
-        // These are retained member std::vectors. Clearing at the start also avoids
-        // accumulating entries if a previous update returned prematurely.
+        // These are retained member std::vectors. Clearing at the start also
+        // avoids accumulating entries if a previous update returned
+        // prematurely.
         worldSpace.clear();
         screenSpace.clear();
         worldSpace.reserve(renderList.size());
@@ -405,11 +418,12 @@ namespace lapCore::SYSTEMS
         const Vector2 resolution = scene->world->window.logical_resolution;
 
         // Keep viewport testing here: IsRectangleInViewportSpace may be a
-        // RenderSystem member rather than a free function in some lapEngine builds.
+        // RenderSystem member rather than a free function in some lapEngine
+        // builds.
         auto isVisible = [&](const DrawGeometry& geometry, Camera2D* camera)
         {
-            return EUTIL::IsRectangleInViewportSpace(RotatedBounds(geometry), resolution,
-                                              camera);
+            return EUTIL::IsRectangleInViewportSpace(RotatedBounds(geometry),
+                                                     resolution, camera);
         };
 
         auto drawSprite = [&](Object obj, Camera2D* camera)
@@ -423,9 +437,9 @@ namespace lapCore::SYSTEMS
             if (!textureAsset)
                 return;
 
-            const DrawGeometry geometry =
-                GetSpriteGeometry(*sprite, registry.try_get<ELEMENTS::Transform2D>(obj),
-                                  sprite->renderable.isScreenSpace);
+            const DrawGeometry geometry = GetSpriteGeometry(
+                *sprite, registry.try_get<ELEMENTS::Transform2D>(obj),
+                sprite->renderable.isScreenSpace);
 
             sprite->renderable.drawRect = geometry.rect;
             if (sprite->renderable.culling && !isVisible(geometry, camera))
@@ -442,8 +456,8 @@ namespace lapCore::SYSTEMS
             if (!image || !EUTIL::isRenderableVisible(image->sprite.renderable))
                 return;
 
-            auto* textureEntry =
-                scene->world->resources.textures.TryGet(image->sprite.textureID);
+            auto* textureEntry = scene->world->resources.textures.TryGet(
+                image->sprite.textureID);
             if (!textureEntry)
                 return;
 
@@ -452,7 +466,8 @@ namespace lapCore::SYSTEMS
                               image->sprite.renderable.isScreenSpace);
 
             image->sprite.renderable.drawRect = geometry.rect;
-            if (image->sprite.renderable.culling && !isVisible(geometry, camera))
+            if (image->sprite.renderable.culling &&
+                !isVisible(geometry, camera))
                 return;
 
             DrawTexturePro(textureEntry->asset, image->sprite.sourceRect,
@@ -479,13 +494,13 @@ namespace lapCore::SYSTEMS
 
             if (!gradient)
             {
-                DrawRectanglePro(destination, geometry.anchor, geometry.rotation,
-                                 frame->renderable.tint);
+                DrawRectanglePro(destination, geometry.anchor,
+                                 geometry.rotation, frame->renderable.tint);
             }
             else
             {
-                const int colorCount =
-                    std::min(static_cast<int>(gradient->colorPoints.size()), 16);
+                const int colorCount = std::min(
+                    static_cast<int>(gradient->colorPoints.size()), 16);
                 if (colorCount == 0)
                     return;
 
@@ -505,18 +520,20 @@ namespace lapCore::SYSTEMS
 
                 SetShaderValueV(UIGradient_fragShader, gradientColorLocation,
                                 colorData, SHADER_UNIFORM_VEC4, colorCount);
-                SetShaderValue(UIGradient_fragShader, gradientColorCountLocation,
-                               &colorCount, SHADER_UNIFORM_INT);
-                SetShaderValue(UIGradient_fragShader, gradientAngleLocation, &angle,
-                               SHADER_UNIFORM_FLOAT);
-                SetShaderValue(UIGradient_fragShader, gradientRectPositionLocation,
-                               &rectPosition, SHADER_UNIFORM_VEC2);
+                SetShaderValue(UIGradient_fragShader,
+                               gradientColorCountLocation, &colorCount,
+                               SHADER_UNIFORM_INT);
+                SetShaderValue(UIGradient_fragShader, gradientAngleLocation,
+                               &angle, SHADER_UNIFORM_FLOAT);
+                SetShaderValue(UIGradient_fragShader,
+                               gradientRectPositionLocation, &rectPosition,
+                               SHADER_UNIFORM_VEC2);
                 SetShaderValue(UIGradient_fragShader, gradientRectSizeLocation,
                                &rectSize, SHADER_UNIFORM_VEC2);
 
                 BeginShaderMode(UIGradient_fragShader);
-                DrawRectanglePro(destination, geometry.anchor, geometry.rotation,
-                                 WHITE);
+                DrawRectanglePro(destination, geometry.anchor,
+                                 geometry.rotation, WHITE);
                 EndShaderMode();
             }
 
@@ -543,7 +560,8 @@ namespace lapCore::SYSTEMS
                 return;
 
             Font font = GetFontDefault();
-            auto* foundFont = scene->world->resources.fonts.TryGet(label->fontID);
+            auto* foundFont =
+                scene->world->resources.fonts.TryGet(label->fontID);
             if (foundFont)
                 font = foundFont->asset;
 
@@ -551,15 +569,16 @@ namespace lapCore::SYSTEMS
                 std::max(0.f, geometry.rect.width - label->padding.left -
                                   label->padding.right);
             const std::vector<std::string> lines =
-                label->wordWrap ? WrapLabelText(label->text, font, label->fontSize,
-                                                label->spacing, usableWidth)
-                                : std::vector<std::string>{label->text};
+                label->wordWrap
+                    ? WrapLabelText(label->text, font, label->fontSize,
+                                    label->spacing, usableWidth)
+                    : std::vector<std::string>{label->text};
             const float lineHeight = label->fontSize * 1.5f;
             float maxLineWidth = 0.f;
             for (const auto& line : lines)
                 maxLineWidth = std::max(
-                    maxLineWidth, MeasureTextEx(font, line.c_str(), label->fontSize,
-                                                label->spacing)
+                    maxLineWidth, MeasureTextEx(font, line.c_str(),
+                                                label->fontSize, label->spacing)
                                       .x);
             const float totalHeight =
                 label->wordWrap ? static_cast<float>(lines.size()) * lineHeight
@@ -572,7 +591,8 @@ namespace lapCore::SYSTEMS
                 top += (geometry.rect.height - label->padding.top -
                         label->padding.bottom - totalHeight) *
                        0.5f;
-            else if (label->alignment.vertical == ETYPES::VerticalAlignment::BOTTOM)
+            else if (label->alignment.vertical ==
+                     ETYPES::VerticalAlignment::BOTTOM)
                 top += geometry.rect.height - label->padding.top -
                        label->padding.bottom - totalHeight;
 
@@ -582,13 +602,16 @@ namespace lapCore::SYSTEMS
                                    geometry.rect.y + geometry.anchor.y};
             for (std::size_t index = 0; index < lines.size(); ++index)
             {
-                const float width = MeasureTextEx(font, lines[index].c_str(),
-                                                  label->fontSize, label->spacing)
-                                        .x;
+                const float width =
+                    MeasureTextEx(font, lines[index].c_str(), label->fontSize,
+                                  label->spacing)
+                        .x;
                 float x = geometry.rect.x + label->padding.left;
-                if (label->alignment.horizontal == ETYPES::HorizontalAlignment::MIDDLE)
+                if (label->alignment.horizontal ==
+                    ETYPES::HorizontalAlignment::MIDDLE)
                     x += (usableWidth - width) * 0.5f;
-                else if (label->alignment.horizontal == ETYPES::HorizontalAlignment::RIGHT)
+                else if (label->alignment.horizontal ==
+                         ETYPES::HorizontalAlignment::RIGHT)
                     x += usableWidth - width;
                 const float y = top + static_cast<float>(index) * lineHeight;
                 const Vector2 origin = {pivot.x - x, pivot.y - y};

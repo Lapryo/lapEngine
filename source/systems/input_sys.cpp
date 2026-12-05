@@ -6,8 +6,7 @@
 namespace lapCore::SYSTEMS
 {
     bool
-    InputSystem::HandleKeyboardInput(ActionMap::InputEntry& entry,
-                                    int key)
+    InputSystem::HandleKeyboardInput(ActionMap::InputEntry& entry, int key)
     {
         const bool down = IsKeyDown(key);
         entry.pressed = down;
@@ -22,7 +21,8 @@ namespace lapCore::SYSTEMS
         if (!shouldFire)
             return true;
 
-        const auto consumedIt = std::find(consumedKeys.begin(), consumedKeys.end(), key);
+        const auto consumedIt =
+            std::find(consumedKeys.begin(), consumedKeys.end(), key);
 
         const bool consumed = consumedIt != consumedKeys.end();
 
@@ -40,8 +40,7 @@ namespace lapCore::SYSTEMS
     }
 
     bool
-    InputSystem::HandleMouseInput(ActionMap::InputEntry& entry,
-                                int button)
+    InputSystem::HandleMouseInput(ActionMap::InputEntry& entry, int button)
     {
         const bool down = IsMouseButtonDown(button);
         entry.pressed = down;
@@ -56,8 +55,9 @@ namespace lapCore::SYSTEMS
         if (!shouldFire)
             return true;
 
-        const bool consumed = std::find(consumedKeys.begin(), consumedKeys.end(),
-                                button) != consumedKeys.end();
+        const bool consumed =
+            std::find(consumedKeys.begin(), consumedKeys.end(), button) !=
+            consumedKeys.end();
 
         if (consumed && !entry.shared)
             return true;
@@ -73,8 +73,8 @@ namespace lapCore::SYSTEMS
 
     bool
     InputSystem::HandleGamepadInput(ActionMap::InputEntry& entry,
-                                    ActionMap::ControlType controlType, int button,
-                                    int gamepad)
+                                    ActionMap::ControlType controlType,
+                                    int button, int gamepad)
     {
         bool down = false;
         bool freshlyPressed = false;
@@ -101,11 +101,11 @@ namespace lapCore::SYSTEMS
         }
 
         /*
-        * Always track the physical state, even while the entry is inactive.
-        *
-        * This prevents an action enabled while an axis is already held
-        * from interpreting that held axis as a fresh press.
-        */
+         * Always track the physical state, even while the entry is inactive.
+         *
+         * This prevents an action enabled while an axis is already held
+         * from interpreting that held axis as a fresh press.
+         */
         entry.pressed = down;
 
         if (!down)
@@ -130,8 +130,9 @@ namespace lapCore::SYSTEMS
         if (!shouldFire)
             return true;
 
-        const bool consumed = std::find(consumedKeys.begin(), consumedKeys.end(),
-                                button) != consumedKeys.end();
+        const bool consumed =
+            std::find(consumedKeys.begin(), consumedKeys.end(), button) !=
+            consumedKeys.end();
 
         if (consumed && !entry.shared)
             return true;
@@ -172,12 +173,12 @@ namespace lapCore::SYSTEMS
             {
                 for (int key : inputPair.second.key.codes)
                     if (HandleGamepadInput(inputPair.second,
-                                        inputPair.second.key.controlType, key,
-                                        0))
+                                           inputPair.second.key.controlType,
+                                           key, 0))
                         break;
                 break;
             }
             }
         }
     }
-}
+} // namespace lapCore::SYSTEMS

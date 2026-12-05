@@ -108,7 +108,8 @@ namespace lapCore
         {
             if (order == -1)
                 order = systems.empty() ? 0 : systems.rbegin()->first + 1;
-            auto sys = std::make_unique<System>(this, order, std::forward<Args>(args)...);
+            auto sys = std::make_unique<System>(this, order,
+                                                std::forward<Args>(args)...);
             auto ptr = sys.get();
             if constexpr (requires(System& t) { t.Connect(); })
                 sys->Connect();
@@ -145,9 +146,9 @@ namespace lapCore
             if (sys)
             {
                 sys->Disconnect();
-                systems.erase(std::find_if(systems.begin(), systems.end(),
-                                      [sys](const auto& pair)
-                                      { return pair.second.get() == sys; }));
+                systems.erase(std::find_if(
+                    systems.begin(), systems.end(), [sys](const auto& pair)
+                    { return pair.second.get() == sys; }));
                 return true;
             }
             return false;

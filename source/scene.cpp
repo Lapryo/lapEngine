@@ -126,8 +126,8 @@ namespace lapCore
     Scene::Scene(World* owningWorld) : world(owningWorld), id(0)
     {
         root = objects.create();
-        AddElement<ObjectData>(root,
-                               ObjectData{HASH_ID("__root__"), entt::null, {}, -1});
+        AddElement<ObjectData>(
+            root, ObjectData{HASH_ID("__root__"), entt::null, {}, -1});
     }
 
     Scene::Scene(World* owningWorld, const ProjectSceneData& data)
@@ -153,7 +153,9 @@ namespace lapCore
 #if LAP_INCLUDE_RENDER_SYSTEM
                 AddSystem<SYSTEMS::RenderSystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in render system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln(
+                    "Built-in render system disabled; skipping project system.",
+                    ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
@@ -162,7 +164,9 @@ namespace lapCore
 #if LAP_INCLUDE_PHYSICS_SYSTEM
                 AddSystem<SYSTEMS::PhysicsSystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in physics system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln("Built-in physics system disabled; skipping "
+                             "project system.",
+                             ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
@@ -171,7 +175,9 @@ namespace lapCore
 #if LAP_INCLUDE_SOUND_SYSTEM
                 AddSystem<SYSTEMS::SoundSystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in sound system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln(
+                    "Built-in sound system disabled; skipping project system.",
+                    ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
@@ -180,7 +186,9 @@ namespace lapCore
 #if LAP_INCLUDE_GUI_SYSTEM
                 AddSystem<SYSTEMS::GUISystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in gui system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln(
+                    "Built-in gui system disabled; skipping project system.",
+                    ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
@@ -189,7 +197,9 @@ namespace lapCore
 #if LAP_INCLUDE_INPUT_SYSTEM
                 AddSystem<SYSTEMS::InputSystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in input system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln(
+                    "Built-in input system disabled; skipping project system.",
+                    ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
@@ -198,12 +208,14 @@ namespace lapCore
 #if LAP_INCLUDE_SCRIPT_SYSTEM
                 AddSystem<SYSTEMS::ScriptSystem>(systemData.order);
 #else
-                EUTIL::dbgln("Built-in script system disabled; skipping project system.", ETYPES::LogType::WARNING);
+                EUTIL::dbgln(
+                    "Built-in script system disabled; skipping project system.",
+                    ETYPES::LogType::WARNING);
 #endif
                 continue;
             }
             EUTIL::dbgln("Unknown system type: " + systemData.type,
-                        ETYPES::LogType::WARNING);
+                         ETYPES::LogType::WARNING);
         }
     }
 
@@ -228,7 +240,8 @@ namespace lapCore
     }
 
     Object
-    Scene::AddObject(entt::id_type id, Object parent, int index, ETYPES::ShiftMode shiftMode)
+    Scene::AddObject(entt::id_type id, Object parent, int index,
+                     ETYPES::ShiftMode shiftMode)
     {
         auto* parentData = GetObject(parent);
 
@@ -278,7 +291,8 @@ namespace lapCore
         }
         else
         {
-            EUTIL::ShiftMap(parentData->children, shiftMode, newIndex, object, true);
+            EUTIL::ShiftMap(parentData->children, shiftMode, newIndex, object,
+                            true);
 
             // Only needed when an existing child may have shifted.
             for (const auto& [childIndex, child] : parentData->children)
@@ -427,8 +441,8 @@ namespace lapCore
         auto* parentData = GetObject(data->parent);
         if (parentData)
         {
-            EUTIL::ShiftMap(parentData->children, shiftMode, data->index, Object{},
-                     false);
+            EUTIL::ShiftMap(parentData->children, shiftMode, data->index,
+                            Object{}, false);
         }
 
         // Finally, destroy the object
@@ -438,7 +452,8 @@ namespace lapCore
 
     bool
     Scene::ReparentObject(Object object, Object newParent,
-                          ETYPES::ShiftMode startShiftMode, ETYPES::ShiftMode endShiftMode)
+                          ETYPES::ShiftMode startShiftMode,
+                          ETYPES::ShiftMode endShiftMode)
     {
         auto* data = GetObject(object);
         if (!data)
@@ -453,8 +468,8 @@ namespace lapCore
         // Remove from the old parent's children map and shift the indices
         if (oldParentData)
         {
-            EUTIL::ShiftMap(oldParentData->children, startShiftMode, data->index,
-                     Object{}, false);
+            EUTIL::ShiftMap(oldParentData->children, startShiftMode,
+                            data->index, Object{}, false);
         }
 
         // Update the object's parent and index
@@ -462,8 +477,8 @@ namespace lapCore
         data->index = static_cast<unsigned int>(newParentData->children.size());
 
         // Add to the new parent's children map and shift the indices
-        EUTIL::ShiftMap(newParentData->children, endShiftMode, data->index, object,
-                 true);
+        EUTIL::ShiftMap(newParentData->children, endShiftMode, data->index,
+                        object, true);
 
         // Synchronize child indices for the new parent
         for (const auto& [childIndex, child] : newParentData->children)
@@ -567,8 +582,8 @@ namespace lapCore
 
 #endif
 
-        if (world->predrawCallback)
-            world->predrawCallback();
+        if (world->postDrawCallback)
+            world->postDrawCallback();
         EndDrawing();
     }
 
@@ -581,8 +596,6 @@ namespace lapCore
         data.backgroundColor = this->backgroundColor;
 
         // Serialize systems.
-
-        std::cout << "Gathering systems.\n";
         for (const auto& [order, system] : systems)
         {
             if (!system)
@@ -596,7 +609,6 @@ namespace lapCore
         }
 
         // Serialize objects.
-        std::cout << "Gathering objects.\n";
         for (auto [object, objectData] : objects.view<ObjectData>().each())
         {
             if (object == root)
@@ -608,15 +620,12 @@ namespace lapCore
             projectObjData.name = GET_FORMER_HASHED(objectData.id);
             projectObjData.index = objectData.index;
 
-            std::cout << "Making object " << projectObjData.name << '\n';
-
             if (objectData.parent == root)
             {
                 projectObjData.parent = "";
             }
             else
             {
-                std::cout << "Getting parent information.\n";
                 if (objectData.parent == entt::null)
                     continue;
                 auto* parentData = GetObject(objectData.parent);
@@ -629,15 +638,12 @@ namespace lapCore
                 }
 
                 projectObjData.parent = GET_FORMER_HASHED(parentData->id);
-                std::cout << "Finished getting parent information.\n";
             }
 
-            std::cout << "Making context.\n";
             SerializeContext ctx;
             ctx.resources = &world->resources;
             ctx.objectName = projectObjData.name;
 
-            std::cout << "Gathering elements.\n";
             // Serialize every registered component.
             for (auto&& [type, storage] : objects.storage())
             {
@@ -647,7 +653,6 @@ namespace lapCore
                 if (!storage.contains(object))
                     continue;
 
-                std::cout << "Getting element of type: " << type << '\n';
                 auto* entry = Middleman::TryGet(type);
 
                 if (!entry)
@@ -657,20 +662,16 @@ namespace lapCore
 
                 try
                 {
-                    std::cout << "Attempting to create data for element: "
-                              << entry->name << '\n';
                     elementJson = entry->serialize(storage.value(object), &ctx);
-                    std::cout << "Converted to json.\n";
 
                     auto elementData =
                         entry->create_project_data(elementJson, entry->name);
-                    std::cout << "Made data.\n";
 
                     if (elementData)
                         projectObjData.elements.push_back(
                             std::move(elementData));
                 }
-                catch (const nlohmann::json::exception& e)
+                catch (const lapCore::json::exception& e)
                 {
                     std::cerr << "\n[SCENE SERIALIZATION ERROR]\n"
                               << "Scene: " << data.name << '\n'
@@ -686,8 +687,6 @@ namespace lapCore
 
             data.objects.push_back(std::move(projectObjData));
         }
-
-        std::cout << "Finished turning scene into ProjectSceneData.\n";
 
         return data;
     }

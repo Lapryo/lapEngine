@@ -5,8 +5,6 @@
 WISHLIST:
 - Snapshots
 - Make projects even more compact
-- Consider ways to make projects less prone to reverse engineering
-- Add more utilities and features to the engine
 - Remove dependencies on external libraries so there's even less bloat (only get
 what is needed!)
 - Make the actual editor for the engine (currently just a viewer/debugger)

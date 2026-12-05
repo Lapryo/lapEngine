@@ -2,7 +2,9 @@
 
 #include <lap/config.hpp>
 
-namespace lapCore::SYSTEMS {}
+namespace lapCore::SYSTEMS
+{
+}
 
 #if LAP_INCLUDE_RENDER_SYSTEM
 #include "systems/render_sys.hpp"

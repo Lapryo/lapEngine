@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "map.hpp"
+#include "eutil.hpp"
 
 namespace lapCore
 {
@@ -60,16 +61,14 @@ namespace lapCore
                 return id;
             }
 
-            reverseLookup[id] = name.data();
-
             return id;
         }
 
         std::string
         GetName(entt::id_type id) const
         {
-            auto it = reverseLookup.find(id);
-            if (it != reverseLookup.end())
+            auto it = hashRegistry.find(id);
+            if (it != hashRegistry.end())
                 return it->second;
             return "";
         }
@@ -84,10 +83,6 @@ namespace lapCore
             if (deleter)
                 deleter(assetIt->second.asset);
 
-            auto reverseIt = reverseLookup.find(id);
-            if (reverseIt != reverseLookup.end())
-                reverseLookup.erase(reverseIt);
-
             assets.erase(assetIt);
         }
 
@@ -101,7 +96,6 @@ namespace lapCore
             }
 
             assets.clear();
-            reverseLookup.clear();
         }
 
         AssetData<T>*
@@ -191,7 +185,6 @@ namespace lapCore
 
     private:
         std::unordered_map<entt::id_type, AssetData<T>> assets;
-        std::unordered_map<entt::id_type, std::string> reverseLookup;
 
         Deleter deleter;
     };

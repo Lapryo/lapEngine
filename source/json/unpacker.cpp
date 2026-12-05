@@ -59,22 +59,25 @@ namespace lapCore
         const auto resolvedPath = ResolveProjectPath(path);
         auto extension = resolvedPath.extension().string();
         std::transform(extension.begin(), extension.end(), extension.begin(),
-                       [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                       [](unsigned char ch)
+                       { return static_cast<char>(std::tolower(ch)); });
 
         if (extension == ".yaml" || extension == ".yml")
         {
 #if LAP_INCLUDE_YAML
             return mmYAML::LoadJSON(resolvedPath);
 #else
-            throw std::runtime_error("YAML support disabled (enable LAP_INCLUDE_YAML): " +
-                                     resolvedPath.string());
+            throw std::runtime_error(
+                "YAML support disabled (enable LAP_INCLUDE_YAML): " +
+                resolvedPath.string());
 #endif
         }
 
         std::ifstream file(resolvedPath, std::ios::binary);
         if (!file)
         {
-            EUTIL::dbgln("UnpackFile: Failed to read file: " + resolvedPath.string(),
+            EUTIL::dbgln("UnpackFile: Failed to read file: " +
+                             resolvedPath.string(),
                          ETYPES::LogType::ERROR);
             return nullptr;
         }
@@ -85,7 +88,8 @@ namespace lapCore
         }
         catch (const json::exception& error)
         {
-            throw std::runtime_error("Invalid JSON in '" + resolvedPath.string() +
+            throw std::runtime_error("Invalid JSON in '" +
+                                     resolvedPath.string() +
                                      "': " + error.what());
         }
     }
@@ -95,8 +99,8 @@ namespace lapCore
     {
         if (j.is_string())
         {
-            if (j.get<std::string>().substr(0, std::strlen(REPLACEMENT_KEYWORD)) ==
-                REPLACEMENT_KEYWORD)
+            if (j.get<std::string>().substr(
+                    0, std::strlen(REPLACEMENT_KEYWORD)) == REPLACEMENT_KEYWORD)
                 return true;
         }
 
@@ -107,7 +111,8 @@ namespace lapCore
     GetReplacementValue(const json& j, const std::string& key)
     {
         // Get the characters after the replacement keyword
-        return j[key].get<std::string>().substr(std::strlen(REPLACEMENT_KEYWORD));
+        return j[key].get<std::string>().substr(
+            std::strlen(REPLACEMENT_KEYWORD));
     }
 
     std::string

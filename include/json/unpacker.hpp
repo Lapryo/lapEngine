@@ -1,11 +1,10 @@
 #pragma once
 
-#include <nlohmann/json.hpp>
+#include "json/value.hpp"
 #include <filesystem>
 
 namespace lapCore
 {
-    using json = nlohmann::json;
 
     // Helper tools
     bool

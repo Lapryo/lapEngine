@@ -42,10 +42,10 @@ namespace lapCore::EUTIL
         file.close();
     }
 
-    nlohmann::json
+    lapCore::json
     ReadFileToJsonObject(const std::string& filePath, bool withPrefix)
     {
-        return nlohmann::json::parse(ReadFileToString(filePath, withPrefix));
+        return lapCore::json::parse(ReadFileToString(filePath, withPrefix));
     }
 
     bool

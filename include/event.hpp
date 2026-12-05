@@ -89,7 +89,7 @@ namespace lapCore
             if (ptr->type != entt::type_hash<Container>::value())
             {
                 std::cerr << "[EventRegistry] Mismatched event signature for '"
-                     << eventID << "'.\n";
+                          << eventID << "'.\n";
                 return;
             }
 
@@ -145,7 +145,8 @@ namespace lapCore
 
             if (ptr->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistry] Mismatched object event signature.\n";
+                std::cerr
+                    << "[EventRegistry] Mismatched object event signature.\n";
                 return;
             }
 
@@ -171,7 +172,8 @@ namespace lapCore
 
             if (it->second->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistry] Mismatched object event signature.\n";
+                std::cerr
+                    << "[EventRegistry] Mismatched object event signature.\n";
                 return;
             }
 
@@ -197,7 +199,8 @@ namespace lapCore
 
             if (ptr->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistry] Mismatched global event signature.\n";
+                std::cerr
+                    << "[EventRegistry] Mismatched global event signature.\n";
                 return;
             }
 
@@ -221,7 +224,8 @@ namespace lapCore
 
             if (it->second->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistry] Mismatched global event signature.\n";
+                std::cerr
+                    << "[EventRegistry] Mismatched global event signature.\n";
                 return;
             }
 

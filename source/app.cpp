@@ -37,8 +37,8 @@ namespace lapCore
     {
         ResetLogLevel(ETYPES::DefaultDebugLevel);
 
-        if (state != AppState::DEAD) // If the app is not dead, and/or is running,
-                                     // then do nothing
+        if (state != AppState::DEAD) // If the app is not dead, and/or is
+                                     // running, then do nothing
             return;
 
         if (!Init())
@@ -68,7 +68,8 @@ namespace lapCore
         if (state == AppState::DEAD) // If the app is already dead, do nothing
             return;
 
-        // World owns every loaded scene exactly once; mainScene is not an owner.
+        // World owns every loaded scene exactly once; mainScene is not an
+        // owner.
         world.ClearScenes();
         delete world.prefabs;
         world.prefabs = nullptr;

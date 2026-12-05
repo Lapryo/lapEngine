@@ -12,38 +12,38 @@
 
 namespace lapCore::SYSTEMS
 {
-inline std::string
-GetUIGradientFragmentShaderSource()
-{
-    std::string source;
-
-    switch (rlGetVersion())
+    inline std::string
+    GetUIGradientFragmentShaderSource()
     {
-    case RL_OPENGL_ES_20:
-        source = "#version 100\n"
-                 "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
-                 "precision highp float;\n"
-                 "#else\n"
-                 "precision mediump float;\n"
-                 "#endif\n"
-                 "#define finalColor gl_FragColor\n";
-        break;
-    case RL_OPENGL_ES_30:
-        source = "#version 300 es\n"
-                 "precision highp float;\n"
-                 "out vec4 finalColor;\n";
-        break;
-    case RL_OPENGL_21:
-        source = "#version 120\n"
-                 "#define finalColor gl_FragColor\n";
-        break;
-    default:
-        source = "#version 330\n"
-                 "out vec4 finalColor;\n";
-        break;
-    }
+        std::string source;
 
-    source += R"(
+        switch (rlGetVersion())
+        {
+        case RL_OPENGL_ES_20:
+            source = "#version 100\n"
+                     "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
+                     "precision highp float;\n"
+                     "#else\n"
+                     "precision mediump float;\n"
+                     "#endif\n"
+                     "#define finalColor gl_FragColor\n";
+            break;
+        case RL_OPENGL_ES_30:
+            source = "#version 300 es\n"
+                     "precision highp float;\n"
+                     "out vec4 finalColor;\n";
+            break;
+        case RL_OPENGL_21:
+            source = "#version 120\n"
+                     "#define finalColor gl_FragColor\n";
+            break;
+        default:
+            source = "#version 330\n"
+                     "out vec4 finalColor;\n";
+            break;
+        }
+
+        source += R"(
 
 uniform vec2 rectPosition;
 uniform vec2 rectSize;
@@ -105,8 +105,8 @@ void main()
     finalColor = result;
 })";
 
-    return source;
-}
+        return source;
+    }
 
     class RenderSystem : public System
     {

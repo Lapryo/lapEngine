@@ -30,7 +30,8 @@ namespace lapCore
         const auto source = ResolveProjectPath(input);
         const auto destination = ResolveProjectPath(output);
         if (destination.extension() != ".json")
-            throw std::runtime_error("Project export requires a .json output path");
+            throw std::runtime_error(
+                "Project export requires a .json output path");
 
         if (source == destination ||
             (std::filesystem::exists(source) &&
@@ -44,11 +45,13 @@ namespace lapCore
         const auto text = UnpackMultidirectoryProject(source).dump(4);
         std::ofstream file(destination, std::ios::binary | std::ios::trunc);
         if (!file)
-            throw std::runtime_error("Cannot write project JSON: " + destination.string());
+            throw std::runtime_error("Cannot write project JSON: " +
+                                     destination.string());
         file << text << '\n';
         file.close();
         if (!file)
-            throw std::runtime_error("Failed writing project JSON: " + destination.string());
+            throw std::runtime_error("Failed writing project JSON: " +
+                                     destination.string());
     }
 
     bool

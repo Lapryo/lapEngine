@@ -8,7 +8,6 @@
 namespace lapCore::mmJSON
 {
     // ETYPES
-    using json = nlohmann::json;
 
     template <> struct Serializer<ETYPES::Renderable>
     {
