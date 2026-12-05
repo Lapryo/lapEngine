@@ -1,20 +1,34 @@
-#ifndef CORE_HPP
-#define CORE_HPP
+#pragma once
 
+/*
 
-#include "system.hpp"
+WISHLIST:
+- Snapshots
+- Make projects even more compact
+- Remove dependencies on external libraries so there's even less bloat (only get
+what is needed!)
+- Make the actual editor for the engine (currently just a viewer/debugger)
+- Rewrite the engine in a more modern way with no AI
+- Multithreading support
+- Persistent attribute for assets
+- Add Yoga for UI
+
+*/
+
 #include "app.hpp"
+#include "elements.hpp"
+#include "etypes.hpp"
+#include "eutil.hpp"
 #include "event.hpp"
+#include "system.hpp"
+
+#include "systems.hpp"
 
 #include <raylib.h>
-#include <rlgl.h>
 #include <raymath.h>
+#include <rlgl.h>
 
-#include "systems/render_sys.hpp"
-#include "systems/physics_sys.hpp"
-#include "systems/script_sys.hpp"
-#include "systems/gui_sys.hpp"
-#include "systems/input_sys.hpp"
+#include "json/structs.hpp"
+#include "json/unpacker.hpp"
 
-
-#endif
+#include "project/deserializer.hpp"

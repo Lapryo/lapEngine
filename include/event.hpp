@@ -1,126 +1,482 @@
-#ifndef EVENT_HPP
-#define EVENT_HPP
+#pragma once
 
-#include <unordered_map>
-#include <string>
-#include <functional>
-#include <vector>
-#include <any>
-#include <iostream>
+#include "types.hpp"
+
 #include <entt/entt.hpp>
+
+#include <iostream>
+#include <functional>
+#include <memory>
+#include <unordered_map>
+#include <vector>
+#include <utility>
+#include <type_traits>
 
 namespace lapCore
 {
     struct Scene;
 
+    // =========================================================================
+    // Event Containers
+    // =========================================================================
+
     struct IEventContainer
     {
         virtual ~IEventContainer() = default;
+
         entt::id_type type;
+        bool cachedActive = true;
+        bool active = true;
     };
-    template <typename... Args>
-    struct EventContainer : IEventContainer
+
+    template <typename... Args> struct EventContainer : IEventContainer
     {
+        using Listener = std::function<void(Scene*, Args...)>;
+
         EventContainer()
         {
             type = entt::type_hash<EventContainer<Args...>>::value();
         }
 
-        std::vector<std::function<void(Scene*, Args...)>> listeners;
+        std::vector<Listener> listeners;
     };
+
+    // =========================================================================
+    // Event Registry
+    // =========================================================================
 
     class EventRegistry
     {
-        // ... (rest of the EventRegistry class implementation is correct) ...
     public:
-        inline static std::unordered_map<entt::id_type, std::unique_ptr<IEventContainer>> eventCallbacks;
-        inline static std::unordered_map<entt::id_type, std::string> reverseLookup;
+        using UniqueEventContainer = std::unique_ptr<IEventContainer>;
+        using EventMap =
+            std::unordered_map<entt::id_type, UniqueEventContainer>;
+        using ObjectMap = std::unordered_map<Object, UniqueEventContainer>;
 
-        // --- 1. Declaration and Definition for Connect (Handles all argument counts, including zero) ---
-        template <typename... Args, typename Func>
-        static void Connect(entt::hashed_string name, Func &&func)
+        static EventMap*
+        GetEventMap(Scene* scene)
         {
-            using container = EventContainer<std::decay_t<Args>...>;
+            auto sceneIt = eventCallbacks.find(scene);
+            if (sceneIt == eventCallbacks.end())
+                return nullptr;
+            return &sceneIt->second;
+        }
 
-            reverseLookup.try_emplace(name.value(), name.data());
-            auto &ptr = eventCallbacks[name.value()];
+        static ObjectMap*
+        GetObjectMap(Scene* scene)
+        {
+            auto sceneIt = objEventCallbacks.find(scene);
+            if (sceneIt == objEventCallbacks.end())
+                return nullptr;
+            return &sceneIt->second;
+        }
+
+        // ---------------------------------------------------------------------
+        // Global Events
+        // ---------------------------------------------------------------------
+
+        template <typename... Args, typename Func>
+        static void
+        Connect(Scene* owner, entt::id_type eventID, Func&& func)
+        {
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            auto& ptr = eventCallbacks[owner][eventID];
 
             if (!ptr)
-                ptr = std::make_unique<container>();
-            if (ptr->type != entt::type_hash<container>::value())
+                ptr = std::make_unique<Container>();
+
+            if (ptr->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistery] Pointer types don't match\n";
+                std::cerr << "[EventRegistry] Mismatched event signature for '"
+                          << eventID << "'.\n";
                 return;
             }
 
-            auto* c = static_cast<container*>(ptr.get());
-            if (!c)
-            {
-                std::cerr << "[EventRegistry] Mismatched event signature for '" << name.data() << "'.\n";
-                return;
-            }
-
-            c->listeners.emplace_back(std::forward<Func>(func));
+            auto* container = static_cast<Container*>(ptr.get());
+            container->listeners.emplace_back(std::forward<Func>(func));
         }
 
-        // --- 2. Declaration and Definition of Fire (Handles all argument counts, including zero) ---
         template <typename... Args>
-        static void Fire(Scene* scene, entt::id_type id, Args&&... args)
+        static void
+        Fire(Scene* scene, entt::id_type eventID, Args&&... args)
         {
-            auto it = eventCallbacks.find(id);
-            if (it == eventCallbacks.end())
+            auto eventMap = GetEventMap(scene);
+            if (!eventMap)
                 return;
 
-            using container = EventContainer<std::decay_t<Args>...>;
-            auto *ptr = it->second.get();
+            auto it = eventMap->find(eventID);
+            if (it == eventMap->end())
+                return;
+            if (!it->second->active)
+                return;
 
-            if (ptr->type != entt::type_hash<container>::value())
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            if (it->second->type != entt::type_hash<Container>::value())
             {
-                std::cerr << "[EventRegistery] Pointer types don't match\n";
+                std::cerr << "[EventRegistry] Mismatched event signature.\n";
                 return;
             }
 
-            auto *c = static_cast<container*>(ptr);
-            for (auto &listener : c->listeners)
+            auto* container = static_cast<Container*>(it->second.get());
+
+            for (auto& listener : container->listeners)
+            {
                 if (listener)
                     listener(scene, std::forward<Args>(args)...);
+            }
         }
 
-        static void Disconnect(entt::id_type eventID)
+        // ---------------------------------------------------------------------
+        // Object Events
+        // ---------------------------------------------------------------------
+
+        template <typename... Args, typename Func>
+        static void
+        Connect(Scene* scene, Object object, Func&& func)
         {
-            eventCallbacks.erase(eventID);
-            reverseLookup.erase(eventID);
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            auto& ptr = objEventCallbacks[scene][object];
+
+            if (!ptr)
+                ptr = std::make_unique<Container>();
+
+            if (ptr->type != entt::type_hash<Container>::value())
+            {
+                std::cerr
+                    << "[EventRegistry] Mismatched object event signature.\n";
+                return;
+            }
+
+            auto* container = static_cast<Container*>(ptr.get());
+            container->listeners.emplace_back(std::forward<Func>(func));
         }
+
+        template <typename... Args>
+        static void
+        Fire(Scene* scene, Object object, Args&&... args)
+        {
+            auto objectMap = GetObjectMap(scene);
+            if (!objectMap)
+                return;
+
+            auto it = objectMap->find(object);
+            if (it == objectMap->end())
+                return;
+            if (!it->second->active)
+                return;
+
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            if (it->second->type != entt::type_hash<Container>::value())
+            {
+                std::cerr
+                    << "[EventRegistry] Mismatched object event signature.\n";
+                return;
+            }
+
+            auto* container = static_cast<Container*>(it->second.get());
+
+            for (auto& listener : container->listeners)
+            {
+                if (listener)
+                    listener(scene, std::forward<Args>(args)...);
+            }
+        }
+
+        template <typename... Args, typename Func>
+        static void
+        ConnectGlobal(entt::id_type eventID, Func&& func)
+        {
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            auto& ptr = globalEventCallbacks[eventID];
+
+            if (!ptr)
+                ptr = std::make_unique<Container>();
+
+            if (ptr->type != entt::type_hash<Container>::value())
+            {
+                std::cerr
+                    << "[EventRegistry] Mismatched global event signature.\n";
+                return;
+            }
+
+            auto* container = static_cast<Container*>(ptr.get());
+            container->listeners.emplace_back(std::forward<Func>(func));
+        }
+
+        template <typename... Args>
+        static void
+        FireGlobal(entt::id_type eventID, Args&&... args)
+        {
+            auto it = globalEventCallbacks.find(eventID);
+
+            if (it == globalEventCallbacks.end())
+                return;
+
+            if (!it->second->active)
+                return;
+
+            using Container = EventContainer<std::decay_t<Args>...>;
+
+            if (it->second->type != entt::type_hash<Container>::value())
+            {
+                std::cerr
+                    << "[EventRegistry] Mismatched global event signature.\n";
+                return;
+            }
+
+            auto* container = static_cast<Container*>(it->second.get());
+
+            for (auto& listener : container->listeners)
+            {
+                if (listener)
+                    listener(nullptr, args...);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Global Events With Source Object
+        // ---------------------------------------------------------------------
+
+        template <typename... Args>
+        static void
+        Fire(Scene* scene, entt::id_type eventID, Object source, Args&&... args)
+        {
+            auto eventMap = GetEventMap(scene);
+            if (!eventMap)
+                return;
+
+            auto it = eventMap->find(eventID);
+            if (it == eventMap->end())
+                return;
+            if (!it->second->active)
+                return;
+
+            using Container = EventContainer<Object, std::decay_t<Args>...>;
+
+            if (it->second->type != entt::type_hash<Container>::value())
+            {
+                std::cerr << "[EventRegistry] Mismatched event signature.\n";
+                return;
+            }
+
+            auto* container = static_cast<Container*>(it->second.get());
+
+            for (auto& listener : container->listeners)
+            {
+                if (listener)
+                    listener(scene, source, std::forward<Args>(args)...);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // Disconnect / SetActive
+        // ---------------------------------------------------------------------
+        static void
+        Disconnect(Scene* scene, entt::id_type eventID)
+        {
+            auto eventMap = GetEventMap(scene);
+            if (!eventMap)
+                return;
+
+            eventMap->erase(eventID);
+        }
+
+        static void
+        SetActive(Scene* scene, entt::id_type eventID, bool isActive)
+        {
+            auto eventMap = GetEventMap(scene);
+            if (!eventMap)
+                return;
+
+            auto it = eventMap->find(eventID);
+            if (it == eventMap->end())
+                return;
+
+            it->second->active = isActive;
+        }
+
+        static void
+        Disconnect(Scene* scene, Object object)
+        {
+            auto objMap = GetObjectMap(scene);
+            if (!objMap)
+                return;
+
+            objMap->erase(object);
+        }
+
+        static void
+        SetActive(Scene* scene, Object object, bool isActive)
+        {
+            auto objectMap = GetObjectMap(scene);
+            if (!objectMap)
+                return;
+
+            auto it = objectMap->find(object);
+            if (it == objectMap->end())
+                return;
+
+            it->second->active = isActive;
+        }
+
+        static void
+        Disconnect(Scene* scene)
+        {
+            eventCallbacks.erase(scene);
+            objEventCallbacks.erase(scene);
+        }
+
+        static void
+        SetActive(Scene* s, bool isActive, bool useCache)
+        {
+            if (useCache)
+            {
+                if (isActive) // We are restoring the scene so assign to the
+                              // eventContainer's own cachedActive
+                {
+                    for (auto& [scene, eventMap] : eventCallbacks)
+                    {
+                        if (scene == s)
+                            for (auto& [eventID, eventContainer] : eventMap)
+                            {
+                                eventContainer->active =
+                                    eventContainer->cachedActive;
+                            }
+                    }
+
+                    for (auto& [scene, objectMap] : objEventCallbacks)
+                    {
+                        if (scene == s)
+                            for (auto& [object, eventContainer] : objectMap)
+                            {
+                                eventContainer->active =
+                                    eventContainer->cachedActive;
+                            }
+                    }
+                }
+                else // Store the current active state into the cache and set it
+                     // to false after
+                {
+                    for (auto& [scene, eventMap] : eventCallbacks)
+                    {
+                        if (scene == s)
+                            for (auto& [eventID, eventContainer] : eventMap)
+                            {
+                                eventContainer->cachedActive =
+                                    eventContainer->active;
+                                eventContainer->active = false;
+                            }
+                    }
+
+                    for (auto& [scene, objectMap] : objEventCallbacks)
+                    {
+                        if (scene == s)
+                            for (auto& [object, eventContainer] : objectMap)
+                            {
+                                eventContainer->cachedActive =
+                                    eventContainer->active;
+                                eventContainer->active = false;
+                            }
+                    }
+                }
+            }
+            else
+            {
+                for (auto& [scene, eventMap] : eventCallbacks)
+                {
+                    if (scene == s)
+                        for (auto& [eventID, eventContainer] : eventMap)
+                        {
+                            eventContainer->active = isActive;
+                        }
+                }
+
+                for (auto& [scene, objectMap] : objEventCallbacks)
+                {
+                    if (scene == s)
+                        for (auto& [object, eventContainer] : objectMap)
+                        {
+                            eventContainer->active = isActive;
+                        }
+                }
+            }
+        }
+
+        static void
+        DisconnectGlobal(entt::id_type eventID)
+        {
+            globalEventCallbacks.erase(eventID);
+        }
+
+        static void
+        SetActiveGlobal(entt::id_type eventID, bool isActive)
+        {
+            auto it = globalEventCallbacks.find(eventID);
+            if (it == globalEventCallbacks.end())
+                return;
+
+            it->second->active = isActive;
+        }
+
+        inline static std::unordered_map<Scene*, EventMap> eventCallbacks;
+        inline static std::unordered_map<Scene*, ObjectMap> objEventCallbacks;
+        inline static std::unordered_map<entt::id_type, UniqueEventContainer>
+            globalEventCallbacks;
     };
 
-    // =======================================================================
-    // ECS Helper Functions
-    // =======================================================================
+    // =========================================================================
+    // ECS Event Helpers
+    // =========================================================================
 
+    // Fixed ECS object.
+    // Fixed ECS object.
     template <typename... EventArgs, typename SystemFunc>
-    void ConnectECSEvent(
-        entt::id_type objectID,
-        entt::hashed_string name,
-        SystemFunc&& systemHandler)
+    void
+    ConnectECSEvent(Scene* scene, Object object, entt::id_type eventID,
+                    SystemFunc&& systemHandler)
     {
-        auto id = name.value();
+        auto callback = [object, eventID,
+                         handler = std::forward<SystemFunc>(systemHandler)](
+                            Scene* scene, EventArgs... args)
+        { handler(scene, object, eventID, std::forward<EventArgs>(args)...); };
 
-        auto wrapper_callback =
-            [objectID,
-            id,
-            handler = std::forward<SystemFunc>(systemHandler)]
-            (Scene* scene, EventArgs... args)
-        {
-            handler(
-                scene,
-                objectID,
-                id,
-                std::forward<decltype(args)>(args)...
-            );
-        };
-
-        EventRegistry::Connect<EventArgs...>(name, wrapper_callback);
+        EventRegistry::Connect<EventArgs...>(scene, eventID,
+                                             std::move(callback));
     }
-}
 
-#endif
+    // Object is provided when the event is fired.
+    template <typename... EventArgs, typename SystemFunc>
+    void
+    ConnectECSEventWithSource(Scene* scene, entt::id_type eventID,
+                              SystemFunc&& systemHandler)
+    {
+        auto callback =
+            [eventID, handler = std::forward<SystemFunc>(systemHandler)](
+                Scene* scene, Object object, EventArgs... args)
+        { handler(scene, object, eventID, std::forward<EventArgs>(args)...); };
+
+        EventRegistry::Connect<Object, EventArgs...>(scene, eventID,
+                                                     std::move(callback));
+    }
+
+    // Application-wide event with a source object.
+    template <typename... EventArgs, typename SystemFunc>
+    void
+    ConnectGlobalECSEvent(entt::id_type eventID, SystemFunc&& systemHandler)
+    {
+        auto callback =
+            [eventID, handler = std::forward<SystemFunc>(systemHandler)](
+                Scene* scene, Object object, EventArgs... args)
+        { handler(scene, object, eventID, std::forward<EventArgs>(args)...); };
+
+        EventRegistry::ConnectGlobal<Object, EventArgs...>(eventID,
+                                                           std::move(callback));
+    }
+
+    // Maybe a global ConnectECSEvent here?
+} // namespace lapCore

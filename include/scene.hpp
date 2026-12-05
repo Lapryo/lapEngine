@@ -1,128 +1,204 @@
-#ifndef SCENE_HPP
-#define SCENE_HPP
+#pragma once
+
+#include "types.hpp"
 
 #include "system.hpp"
-#include "project.hpp"
-
-#include <iostream>
+#include <algorithm>
+#include <utility>
+#include "project/project.hpp"
+#include "eutil.hpp"
 
 namespace lapCore
 {
     struct World;
 
-    using Object = entt::entity;
-
-    struct ObjectInfo
+    struct ObjectData
     {
-        entt::id_type id;
-        Object object;
+        entt::id_type id = 0;
+        Object parent = entt::null;
+        std::map<unsigned int, Object> children;
+        int index = -1;
     };
 
-    struct ObjectEntry
+    struct Scene
     {
-        ObjectInfo info;
-        ObjectInfo parent;
-        std::map<unsigned int, ObjectInfo> children;
-        int childIndex = -1;
-        bool fromPrefab = false;
-    };
+        Scene(World* world);
+        Scene(World* world, const ProjectSceneData& data);
+        ~Scene();
 
-    struct HierarchyEntry {
-        entt::id_type id;
-        entt::id_type parentID;
-        std::map<unsigned int, entt::id_type> childrenIDs;
-    };
+        Color backgroundColor = BLACK;
 
-    struct ObjectContainer
-    {
-        ~ObjectContainer() { ClearObjects(); }
+        Object
+        AddObject(const ProjectObjectData& data);
+        Object
+        AddPrefabObject(ProjectInstancedPrefabData& data);
 
-        entt::registry objects;
+        Object
+        CloneObject(Object object, ObjectData newData);
+        Object
+        CloneObjectFromRegistry(Object otherObject,
+                                const entt::registry& otherRegistry,
+                                ObjectData newData);
+        Object
+        AddPrefab(Object prefabObject, ObjectData newData);
 
-        std::unordered_map<entt::id_type, ObjectEntry> objectMap;
+        // Adds an object to the root object of the scene
+        Object
+        AddObject(entt::id_type id, int index = -1,
+                  ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
 
-        std::unordered_map<entt::id_type, std::string> lookup;
-        std::vector<HierarchyEntry> hierarchy;
+        // Adds an object to the scene with a specified parent and index
+        Object
+        AddObject(entt::id_type id, Object parent, int index = -1,
+                  ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
 
-        Object AddObject(entt::hashed_string name, entt::hashed_string parent, int childIndex, bool fromPrefab = false);
-        void RemoveObject(entt::id_type id);
-        void RemoveObject(Object object);
-        void RemoveObject(ObjectEntry entry);
+        // Gets all objects with a specific id
+        std::vector<Object>
+        FindObjects(entt::id_type id);
 
-        Object* FindObject(entt::id_type id);
+        // Gets the first object with a specific id (the one closest to the
+        // root)
+        Object
+        FindFirstObject(entt::id_type id);
 
-        ObjectEntry* FindEntry(entt::id_type id);
-        ObjectEntry* FindEntry(Object object);
+        // Gets all children of a specific parent
+        std::vector<Object>
+        GetChildren(Object parent);
 
-        void AddObjectsFromProjectData(std::vector<ProjectObjectData> objects);
+        // Gets the child at a specific index
+        Object
+        FindChild(Object parent, unsigned int index = -1);
 
-        void AddElement(entt::hashed_string objectName, entt::id_type elementType, void* elementData);
-        void AddElement(Object object, entt::id_type elementType, void* elementData);
-        void RemoveElement(entt::id_type id, entt::id_type elementType);
-        void RemoveElement(Object object, entt::id_type elementType);
-        void* FindElement(entt::id_type id, entt::id_type elementType);
-        void* FindElement(Object object, entt::id_type elementType);
+        // Gets all children of a specific parent with the same ids
+        std::vector<Object>
+        FindChildren(Object parent, entt::id_type id);
 
-        template <typename Element, typename... ElementArgs>
-        Element AddElement(Object object, ElementArgs &&...args)
+        // Finds the first child with a specific id under a specific parent (the
+        // one with the lowest index)
+        Object
+        FindFirstChild(Object parent, entt::id_type id);
+
+        // Removes an object and all of its descendants from the scene
+        bool
+        RemoveObject(Object object,
+                     ETYPES::ShiftMode shiftMode = ETYPES::ShiftMode::CLUMPING);
+
+        // Reparents an object and all of its descendants to a new parent
+        bool
+        ReparentObject(
+            Object object, Object newParent,
+            ETYPES::ShiftMode startShiftMode = ETYPES::ShiftMode::CLUMPING,
+            ETYPES::ShiftMode endShiftMode = ETYPES::ShiftMode::CLUMPING);
+
+        // Gets the object data for a specific object
+        ObjectData*
+        GetObject(Object object);
+
+        void
+        Update(float delta, RenderTexture2D& target);
+
+        // Present the existing render target and poll window/input events
+        // without running any scene systems (e.g. while simulation is paused).
+        void
+        Present(const RenderTexture2D& target);
+
+        template <typename System, typename... Args>
+        System*
+        AddSystem(int order, Args&&... args)
         {
-            return objects.emplace<Element>(object, std::forward<ElementArgs>(args)...);
-        }
+            if (order == -1)
+                order = systems.empty() ? 0 : systems.rbegin()->first + 1;
+            auto sys = std::make_unique<System>(this, order,
+                                                std::forward<Args>(args)...);
+            auto ptr = sys.get();
+            if constexpr (requires(System& t) { t.Connect(); })
+                sys->Connect();
 
-        template <typename Element>
-        void RemoveElement(Object object)
-        {
-            objects.remove<Element>(object);
-        }
-
-        template <typename Element>
-        Element *FindElement(Object object)
-        {
-            return objects.try_get<Element>(object);
-        }
-
-        void ClearObjects();
-    };
-
-    struct Scene : ObjectContainer
-    {
-        Scene(World* world, const std::string& name) : world(world), name(name) {}
-        ~Scene() { Clear(); }
-
-        std::map<int, std::unique_ptr<System>> systems;
-
-        std::string name;
-        World *world;
-
-        template <typename T, typename... Args>
-        void AddSystem(int order, Args&&... args)
-        {
-            if (order == -1) order = systems.rbegin()->first + 1;
-            auto sys = std::make_unique<T>(this, order, std::forward<Args>(args)...);
-            if constexpr (requires(T& t, entt::registry& r) { t.Connect(r); })
-                sys->Connect(objects);
-
+            // Replacing a system must not leave its EnTT callbacks connected.
+            auto previous = systems.find(order);
+            if (previous != systems.end() && previous->second)
+                previous->second->Disconnect();
             systems[order] = std::move(sys);
+            return ptr;
         }
 
-        template <typename T>
-        T* GetSystem() const
+        template <typename System>
+        System*
+        FindSystem()
         {
             for (const auto& [order, systemPtr] : systems)
             {
-                if (T* foundSystem = dynamic_cast<T*>(systemPtr.get()))
+                if (System* foundSystem =
+                        dynamic_cast<System*>(systemPtr.get()))
                 {
                     return foundSystem;
                 }
             }
 
-            dbgln("Error: System of type " + std::string(typeid(T).name()) + " not found!", LogType::ERROR);
             return nullptr;
         }
 
-        void Update(float delta, RenderTexture2D &target);
-        void Clear();
-    };
-}
+        template <typename System>
+        bool
+        RemoveSystem()
+        {
+            auto sys = FindSystem<System>();
+            if (sys)
+            {
+                sys->Disconnect();
+                systems.erase(std::find_if(
+                    systems.begin(), systems.end(), [sys](const auto& pair)
+                    { return pair.second.get() == sys; }));
+                return true;
+            }
+            return false;
+        }
 
+        template <typename Element, typename... ElementArgs>
+        Element&
+        AddElement(Object object, ElementArgs&&... args)
+        {
+            return objects.emplace<Element>(object,
+                                            std::forward<ElementArgs>(args)...);
+        }
+
+        template <typename Element>
+        Element*
+        CloneElement(Object srcObject, Object dstObject)
+        {
+            auto element = FindElement<Element>(srcObject);
+            if (element)
+                return &AddElement<Element>(dstObject, *element);
+            return nullptr;
+        }
+
+        template <typename Element>
+        void
+        RemoveElement(Object object)
+        {
+            objects.remove<Element>(object);
+        }
+
+        template <typename Element>
+        Element*
+        FindElement(Object object)
+        {
+            return objects.try_get<Element>(object);
+        }
+
+        World* world;
+        entt::id_type id = 0;
+
+        std::map<int, std::unique_ptr<System>> systems;
+        entt::registry objects;
+
+        Object root = entt::null;
+
+        ProjectSceneData
+        toData();
+
+#ifdef LAP_DEBUG
+        std::unordered_map<std::string, double> timers;
 #endif
+    };
+} // namespace lapCore

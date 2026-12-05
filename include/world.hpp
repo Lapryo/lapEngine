@@ -1,24 +1,17 @@
-#ifndef WORLD_HPP
-#define WORLD_HPP
+#pragma once
 
-#include "project.hpp"
+#include "project/project.hpp"
 #include "resourcemanager.hpp"
 #include "scene.hpp"
-#include "reflection.hpp"
+#include "actionmap.hpp"
 
-#include <memory>
-
-// This file will completely refactor the project structure
-// "Worlds" will take in a project, and they will own the ECS, systems, and runtime state
-// Projects will just be data containers that can be loaded into worlds (JSONs converted to code (vectors, unordered_maps, etc))
-
-// App (container) -> Project (data) -> World (runtime) -> Scene (data) -> ECS (data + runtime)
-
-// EACH SCENE NEEDS A REFERENCE TO THE WORLD IN THE FORM OF A POINTER
+// World owns its scene pointers. `mainScene` always refers to one element of
+// `scenes`; switching scenes does not reconstruct entities or systems.
 
 namespace lapCore
 {
     class App;
+    struct ResourceManager;
 
     struct WindowProperties
     {
@@ -43,33 +36,79 @@ namespace lapCore
     {
         App* app;
 
-        World(App* app, Project project) : project(project), app(app) {
-            prefabs = new ObjectContainer();
-            prefabs->AddObjectsFromProjectData(project.prefabs);
+        World(App* app, Project project) : app(app), project(std::move(project))
+        {
+            prefabs = new Scene(this);
+            for (const auto& prefabData : this->project.prefabs)
+                prefabs->AddObject(prefabData);
         }
 
+        ~World();
+        World(const World&) = delete;
+        World&
+        operator=(const World&) = delete;
+
+        // Owned scene pointers. Custom scenes must be registered here too.
+        std::vector<Scene*> scenes;
         Scene* mainScene = nullptr;
-        ObjectContainer* prefabs = nullptr;
+        Scene* prefabs = nullptr;
 
         WindowProperties window;
         ResourceManager resources;
 
-        void LoadAssets();
-        void LoadSettings(const std::string &settingsFilePath);
+        void
+        LoadAssets();
+        void
+        LoadSettings(const std::string& settingsFilePath);
 
-        void LoadWindow();
-        void ResetWindowProperties();
+        void
+        LoadWindow();
+        void
+        ResetWindowProperties();
 
-        void SetScene(ProjectSceneData &scene_data);
-        ProjectSceneData &GetMainSceneData();
+        // Load scenes exactly once. All scene systems are initialized up front.
+        void
+        LoadScenes(entt::id_type mainID);
+        void
+        ClearScenes();
+        Scene*
+        AddScene(Scene* scene);
 
-        const Project &GetProject() const {
+        // Apply a pending scene switch (normally called by App after Update).
+        void
+        SetScene(Scene* scene);
+        Scene*
+        GetScene(entt::id_type sceneID);
+
+        void
+        SwitchScene(Scene* scene,
+                    std::function<void()> preloadCallback = nullptr);
+        void
+        SwitchScene(entt::id_type sceneID,
+                    std::function<void()> preloadCallback = nullptr);
+        void
+        SwitchScene(const ProjectSceneData& scene_data,
+                    std::function<void()> preloadCallback = nullptr);
+
+        const Project&
+        GetProject() const
+        {
             return project;
         }
+
+        bool switchingScene = false;
+        Scene* pendingScene = nullptr;
+        std::function<void()> preloadSceneCallback = nullptr;
+        std::function<void()> postDrawCallback = nullptr;
+
+        std::unordered_map<std::string, ActionMap> actionMaps;
+        ActionMap* currentActionMap = nullptr;
+
+#ifdef LAP_DEBUG
+        bool showDebug = false;
+#endif
 
     private:
         Project project;
     };
-}
-
-#endif
+} // namespace lapCore

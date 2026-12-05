@@ -1,35 +1,47 @@
-#ifndef PHYSICS_SYS_HPP
-#define PHYSICS_SYS_HPP
+#pragma once
+
+#include <lap/config.hpp>
+#if LAP_INCLUDE_PHYSICS_SYSTEM
 
 #include "box2d/box2d.h"
-
 #include "system.hpp"
-using namespace lapCore;
+#include <unordered_map>
 
-class PhysicsSystem : public System
+namespace lapCore::SYSTEMS
 {
-public:
-    ~PhysicsSystem();
-    PhysicsSystem(Scene *scene, unsigned int order) : System(order, scene, false) {
-        b2WorldDef worldDef = b2DefaultWorldDef();
-        worldID = b2CreateWorld(&worldDef);
+    class PhysicsSystem : public System
+    {
+    public:
+        ~PhysicsSystem();
+        PhysicsSystem(Scene* scene, unsigned int order) : System(order, scene)
+        {
+            // Create the physics world
+            b2WorldDef worldDef = b2DefaultWorldDef();
+            worldID = b2CreateWorld(&worldDef);
 
-        // NOTE: COULD GRAB ALL OBJECTS HERE AND CALL CREATE2DBODY ON THEM TO AUTOMATICALLY REGISTER THEM ALL
+            RegisterBodies();
+        }
+
+        void
+        Update(float deltaTime) override;
+
+        void
         RegisterBodies();
-    }
-    void Update(float deltaTime, entt::registry &reg) override;
+        b2BodyId
+        Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon);
 
-    void RegisterBodies();
-    b2BodyId Create2DBody(b2BodyDef bodyDef, b2ShapeDef shapeDef, b2Polygon polygon);
+        b2WorldId worldID;
+        std::unordered_map<Object, b2BodyId> bodyMap;
 
-    //float noncontact_precision = 100.f; // higher = more precise
-    //float contact_hitbox_precision = 0.1f; // higher = less precise hitboxes than intended (smaller)
+        // Each retained scene advances its own physics timeline.
+        float accumulator = 0.f;
 
-    b2WorldId worldID;
-
-    std::unordered_map<Object, b2BodyId> bodyMap;
-
-    std::string GetName() const override { return "PhysicsSystem"; }
-};
+        std::string
+        GetName() const override
+        {
+            return "physics";
+        }
+    };
+} // namespace lapCore::SYSTEMS
 
 #endif

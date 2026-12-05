@@ -1,0 +1,20 @@
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+BreakBeforeBraces: Allman
+PointerAlignment: Left
+ReferenceAlignment: Left
+NamespaceIndentation: All
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+SortIncludes:
+  Enabled: false
+BreakAfterReturnType: All
+AccessModifierOffset: -4
+BinPackParameters: BinPack
+AlignAfterOpenBracket: Align
+AllowAllParametersOfDeclarationOnNextLine: false
+ColumnLimit: 80

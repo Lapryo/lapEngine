@@ -1,0 +1,15 @@
+add_executable(lap_features_smoke features_smoke.cpp)
+target_link_libraries(lap_features_smoke PRIVATE lapEngine)
+add_test(NAME lap_features_smoke COMMAND lap_features_smoke)
+
+add_executable(lap_project_formats project_formats.cpp)
+target_link_libraries(lap_project_formats PRIVATE lapEngine)
+add_test(NAME lap_project_formats COMMAND lap_project_formats "${PROJECT_SOURCE_DIR}/examples")
+
+add_executable(lap_serialization serialization.cpp)
+target_link_libraries(lap_serialization PRIVATE lapEngine)
+add_test(NAME lap_serialization COMMAND lap_serialization)
+
+add_executable(lap_value_semantics value_semantics.cpp)
+target_link_libraries(lap_value_semantics PRIVATE lapEngine)
+add_test(NAME lap_value_semantics COMMAND lap_value_semantics)

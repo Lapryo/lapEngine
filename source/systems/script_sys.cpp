@@ -1,39 +1,43 @@
-#include "core.hpp"
+#include "systems/script_sys.hpp"
+#include "elements.hpp"
+#include "event.hpp"
+#include "scene.hpp"
 
-using namespace lapCore;
-
-void ScriptSystem::Update(float deltaTime, entt::registry &registry)
+namespace lapCore::SYSTEMS
 {
-    auto view = registry.view<Script>();
-
-    for (auto entity : view)
+    void
+    ScriptSystem::Update(float deltaTime)
     {
-        auto &script = view.get<Script>(entity);
-        if (!script.active)
-            continue;
+        auto view = scene->objects.view<ELEMENTS::Script>();
 
-        if (!script.initiated)
+        for (auto [entity, script] : view.each())
         {
-            for (const auto &func : script.onCreateFunctions)
-                EventRegistry::Fire(scene, func);
-            script.initiated = true;
+            if (!script.active)
+                continue;
+
+            if (!script.initiated)
+            {
+                for (const auto& func : script.onCreateFunctions)
+                    EventRegistry::Fire(scene, func);
+                script.initiated = true;
+            }
+
+            for (const auto& func : script.onUpdateFunctions)
+                EventRegistry::Fire(scene, func, deltaTime);
         }
-
-        for (const auto &func : script.onUpdateFunctions)
-            EventRegistry::Fire(scene, func, deltaTime);
     }
-}
 
-void ScriptSystem::OnDestroy(entt::registry &registry)
-{
-    auto view = registry.view<Script>();
-    for (auto entity : view)
+    void
+    ScriptSystem::OnDestroy()
     {
-        auto &script = view.get<Script>(entity);
-        if (!script.active)
-            continue;
+        auto view = scene->objects.view<ELEMENTS::Script>();
+        for (auto [entity, script] : view.each())
+        {
+            if (!script.active)
+                continue;
 
-        for (const auto &func : script.onDestroyFunctions)
-            EventRegistry::Fire(scene, func);
+            for (const auto& func : script.onDestroyFunctions)
+                EventRegistry::Fire(scene, func);
+        }
     }
-}
+} // namespace lapCore::SYSTEMS
