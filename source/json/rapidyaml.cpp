@@ -123,10 +123,9 @@ namespace lapCore
             {
                 const auto v=value.get<double>();
                 if(!std::isfinite(v)) throw json::exception("Non-finite number");
-                std::ostringstream stream;
-                stream.imbue(std::locale::classic());
-                stream << std::setprecision(std::numeric_limits<double>::max_digits10) << v;
-                std::string out=stream.str();
+                auto result = std::to_chars(buf, buf + sizeof(buf), v);
+                if (result.ec != std::errc{}) throw json::exception("Cannot serialize floating number");
+                std::string out(buf, result.ptr);
                 if(out.find_first_of(".eE")==std::string::npos) out += ".0";
                 return out;
             }

@@ -8,6 +8,7 @@
 #include <functional>
 #include <cassert>
 #include <memory>
+#include <stdexcept>
 
 #include "map.hpp"
 #include "eutil.hpp"
@@ -40,6 +41,11 @@ namespace lapCore
         using Deleter = std::function<void(T&)>;
 
         AssetStorage(Deleter deleter = nullptr) : deleter(deleter) {}
+
+        AssetStorage(const AssetStorage&) = delete;
+        AssetStorage& operator=(const AssetStorage&) = delete;
+        AssetStorage(AssetStorage&&) = delete;
+        AssetStorage& operator=(AssetStorage&&) = delete;
 
         ~AssetStorage()
         {
@@ -122,7 +128,7 @@ namespace lapCore
         Get(entt::id_type id)
         {
             AssetData<T>* asset = TryGet(id);
-            assert(asset && "Asset not found");
+            if (!asset) throw std::out_of_range("Asset not found: " + std::to_string(id));
             return *asset;
         }
 
@@ -130,7 +136,7 @@ namespace lapCore
         Get(entt::id_type id) const
         {
             const AssetData<T>* asset = TryGet(id);
-            assert(asset && "Asset not found");
+            if (!asset) throw std::out_of_range("Asset not found: " + std::to_string(id));
             return *asset;
         }
 

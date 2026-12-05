@@ -1,0 +1,54 @@
+name: Build and tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure standalone tests
+        run: cmake -S tests/standalone -B build-value -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build-value --parallel 2
+      - name: Test
+        run: ctest --test-dir build-value --output-on-failure
+      - name: Configure standalone sanitizer build
+        run: cmake -S tests/standalone -B build-sanitized -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer" "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+      - name: Build sanitizer tests
+        run: cmake --build build-sanitized --parallel 2
+      - name: Run sanitizer tests
+        run: ctest --test-dir build-sanitized --output-on-failure
+  engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        config: [Debug, Release]
+        features: [default]
+        include:
+          - os: ubuntu-latest
+            config: Release
+            features: minimal
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxi-dev libxcursor-dev libxinerama-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev wayland-protocols
+      - name: Configure
+        if: matrix.features == 'default'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DLAP_BUILD_TESTS=ON -DLAP_BUILD_EXAMPLES=ON
+      - name: Configure minimal features
+        if: matrix.features == 'minimal'
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=${{ matrix.config }} -DLAP_BUILD_TESTS=ON -DLAP_BUILD_EXAMPLES=OFF -DLAP_INCLUDE_SYSTEMS=OFF -DLAP_INCLUDE_ELEMENTS=OFF -DLAP_INCLUDE_YAML=OFF -DLAP_INCLUDE_IMGUI=OFF
+      - name: Build
+        run: cmake --build build --config ${{ matrix.config }} --parallel 2
+      - name: Test
+        run: ctest --test-dir build -C ${{ matrix.config }} --output-on-failure

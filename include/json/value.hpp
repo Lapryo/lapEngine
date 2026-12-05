@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <cmath>
+#include <limits>
 #include <initializer_list>
 #include <istream>
 #include <map>
@@ -32,6 +34,30 @@ namespace lapCore
         [[noreturn]] static void bad_type() { throw exception("Unexpected project value type"); }
         template<class T> T& as() { if (auto* p = std::get_if<T>(&data_)) return *p; bad_type(); }
         template<class T> const T& as() const { if (auto* p = std::get_if<T>(&data_)) return *p; bad_type(); }
+        template<class T, class U> static T checked_number(U v)
+        {
+            using L = std::numeric_limits<T>;
+            if constexpr (std::is_integral_v<T>) {
+                if constexpr (std::is_floating_point_v<U>) {
+                    // The upper bound is exclusive, even when max() rounds up in double.
+                    const U bound = std::ldexp(U(1), L::digits);
+                    if (!std::isfinite(v) || std::trunc(v) != v ||
+                        v >= bound || v < (L::is_signed ? -bound : U(0)))
+                        throw exception("Numeric value outside integral range or fractional");
+                } else if constexpr (std::is_signed_v<U>) {
+                    if constexpr (L::is_signed) {
+                        if (v < L::lowest() || v > L::max()) throw exception("Numeric value outside range");
+                    } else if (v < 0 || static_cast<std::uint64_t>(v) > L::max())
+                        throw exception("Numeric value outside range");
+                } else if (v > static_cast<std::uint64_t>(L::max()))
+                    throw exception("Numeric value outside range");
+            } else {
+                const long double wide = static_cast<long double>(v);
+                if (!std::isfinite(wide) || wide < L::lowest() || wide > L::max())
+                    throw exception("Numeric value outside floating range");
+            }
+            return static_cast<T>(v);
+        }
     public:
         json() = default;
         json(const json&) = default;
@@ -74,7 +100,7 @@ namespace lapCore
         const json& at(std::string_view key) const { const auto& m=as<ObjectMap>(); auto i=m.find(key); if(i==m.end()) throw exception("Missing key: "+std::string(key)); return i->second; }
         json& at(std::size_t i) { return as<Array>().at(i); }
         const json& at(std::size_t i) const { return as<Array>().at(i); }
-        json& operator[](std::size_t i) { if(is_null()) data_=Array{}; auto& a=as<Array>(); if(i>=a.size()) a.resize(i+1); return a[i]; }
+        json& operator[](std::size_t i) { if(is_null()) data_=Array{}; auto& a=as<Array>(); if(i>=a.max_size()) throw exception("Array index outside range"); if(i>=a.size()) a.resize(i+1); return a[i]; }
         const json& operator[](std::size_t i) const { return at(i); }
         void push_back(json value) { if(is_null()) data_=Array{}; as<Array>().push_back(std::move(value)); }
         std::size_t erase(std::string_view key) { return as<ObjectMap>().erase(std::string(key)); }
@@ -119,9 +145,9 @@ namespace lapCore
             else if constexpr (std::is_same_v<T,bool>) return as<bool>();
             else if constexpr (std::is_arithmetic_v<T>)
             {
-                if (auto* p=std::get_if<std::int64_t>(&data_)) return static_cast<T>(*p);
-                if (auto* p=std::get_if<std::uint64_t>(&data_)) return static_cast<T>(*p);
-                if (auto* p=std::get_if<double>(&data_)) return static_cast<T>(*p);
+                if (auto* p=std::get_if<std::int64_t>(&data_)) return checked_number<T>(*p);
+                if (auto* p=std::get_if<std::uint64_t>(&data_)) return checked_number<T>(*p);
+                if (auto* p=std::get_if<double>(&data_)) return checked_number<T>(*p);
                 bad_type();
             }
             else if constexpr (IsVector<T>::value)

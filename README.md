@@ -13,6 +13,15 @@
      \ \._,\ '/'-----------'                               |  |   |  | \'. __//    |  |   |  |                     
       `--'  `"                                             '--'   '--'  `'---'     '--'   '--'                          
 ```
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus)](https://isocpp.org/)
+[![License: MIT](https://img.shields.io/github/license/Lapryo/lapEngine)](LICENSE.md)
+[![CMake 3.28+](https://img.shields.io/badge/CMake-3.28%2B-064F8C?logo=cmake)](https://cmake.org/)
+![Serialization](https://img.shields.io/badge/serialization-JSON%20%7C%20YAML-167b8e)
+![Architecture](https://img.shields.io/badge/architecture-ECS-3478b9)
+![Status](https://img.shields.io/badge/status-in%20development-yellow)
+[![Build and tests](https://github.com/Lapryo/lapEngine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Lapryo/lapEngine/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/Lapryo/lapEngine)](https://github.com/Lapryo/lapEngine/stargazers)
+
 # **OVERVIEW**
 ### *lapEngine* is a light-weight game engine written in C++, built with a focus on performance, simplicity, and cross-platform support.
 Inspired by the game engine, *Roblox Studio*, it emphasizes rapid iteration and ease of use while remaining fully open-source and flexible for developers who want lower-level control without unnecessary complexity.
@@ -42,6 +51,35 @@ cd build
 cmake ..
 cmake --build .
 ```
+## **TESTING**
+
+```sh
+cmake -S . -B build-tests -DLAP_BUILD_TESTS=ON -DLAP_BUILD_EXAMPLES=OFF
+cmake --build build-tests --config Debug --parallel
+ctest --test-dir build-tests -C Debug --output-on-failure
+```
+
+Run only dependency-free typed-value tests (no raylib, Box2D, or network):
+
+```sh
+cmake -S tests/standalone -B build-value-tests
+cmake --build build-value-tests --config Debug
+ctest --test-dir build-value-tests -C Debug --output-on-failure
+```
+
+See [test documentation](tests/README.md), [audit findings](AUDIT.md), and [stabilization notes](FIXES.md). The CI badge reflects the real workflow status; it is not a claim that all platforms or regressions pass.
+
+## **REPRODUCIBLE DEPENDENCIES**
+
+After configuring and testing a Debug build, capture the exact dependency commits:
+
+```sh
+cmake -DLAP_BUILD_DIR=build-tests -P cmake/LockDependencies.cmake
+cmake -C lap-dependency-lock.cmake -S . -B build-locked -DLAP_BUILD_TESTS=ON
+```
+
+The generated lock contains only dependencies present in the local build. Enable all desired features before generating it, commit the lock after testing, and use it for release builds. The default branch-based revisions remain available for development until a tested lock is supplied.
+
 ## **PROJECT STRUCTURE**
 ```
 /cmake         → build setup for CMake

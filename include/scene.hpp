@@ -5,6 +5,9 @@
 #include "system.hpp"
 #include <algorithm>
 #include <utility>
+#include <unordered_set>
+#include <functional>
+#include "component_storage.hpp"
 #include "project/project.hpp"
 #include "eutil.hpp"
 
@@ -158,6 +161,7 @@ namespace lapCore
         Element&
         AddElement(Object object, ElementArgs&&... args)
         {
+            detail::RegisterComponentStorage<Element>();
             return objects.emplace<Element>(object,
                                             std::forward<ElementArgs>(args)...);
         }
@@ -176,14 +180,16 @@ namespace lapCore
         void
         RemoveElement(Object object)
         {
-            objects.remove<Element>(object);
+            if (!objects.valid(object)) return;
+            BeforeRemoveElement(object, entt::type_hash<Element>::value());
+            if (objects.valid(object)) objects.remove<Element>(object);
         }
 
         template <typename Element>
         Element*
         FindElement(Object object)
         {
-            return objects.try_get<Element>(object);
+            return objects.valid(object) ? objects.try_get<Element>(object) : nullptr;
         }
 
         World* world;
@@ -193,6 +199,8 @@ namespace lapCore
         entt::registry objects;
 
         Object root = entt::null;
+        std::unordered_set<Object> removing;
+        void BeforeRemoveElement(Object object, entt::id_type component);
 
         ProjectSceneData
         toData();

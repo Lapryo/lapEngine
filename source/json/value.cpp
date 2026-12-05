@@ -34,9 +34,15 @@ namespace lapCore
     }
     void json::merge_patch(const json& patch)
     {
-        if (!patch.is_object()) { *this=patch; return; }
-        if (!is_object()) *this=object();
-        for (const auto& [k,v]:patch.items())
-            if (v.is_null()) erase(k); else (*this)[k].merge_patch(v);
+        const json stable = patch;
+        const auto apply = [](auto&& self, json& target, const json& input) -> void {
+            if (!input.is_object()) { target = input; return; }
+            if (!target.is_object()) target = object();
+            for (const auto& [key, value] : input.items()) {
+                if (value.is_null()) target.erase(key);
+                else self(self, target[key], value);
+            }
+        };
+        apply(apply, *this, stable);
     }
 }

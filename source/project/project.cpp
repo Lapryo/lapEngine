@@ -7,6 +7,8 @@
 #include "eutil.hpp"
 #include <fstream>
 #include <stdexcept>
+#include <chrono>
+#include <system_error>
 
 namespace lapCore
 {
@@ -43,7 +45,16 @@ namespace lapCore
         // Do not call MakeProject: exporting must preserve custom elements,
         // unknown fields and prefab definitions, even if they are unregistered.
         const auto text = UnpackMultidirectoryProject(source).dump(4);
-        std::ofstream file(destination, std::ios::binary | std::ios::trunc);
+        const auto seed = std::chrono::steady_clock::now().time_since_epoch().count();
+        std::filesystem::path tempDir;
+        for (int attempt = 0; attempt < 100; ++attempt) {
+            auto candidate = destination.parent_path() / (".lap-export-" + std::to_string(seed) + "-" + std::to_string(attempt));
+            if (std::filesystem::create_directory(candidate)) { tempDir = candidate; break; }
+        }
+        if (tempDir.empty()) throw std::runtime_error("Cannot allocate temporary export directory");
+        struct Cleanup { std::filesystem::path dir; ~Cleanup(){std::error_code ec; std::filesystem::remove_all(dir, ec);} } cleanup{tempDir};
+        auto temp = tempDir / "project.json";
+        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
         if (!file)
             throw std::runtime_error("Cannot write project JSON: " +
                                      destination.string());
@@ -52,6 +63,7 @@ namespace lapCore
         if (!file)
             throw std::runtime_error("Failed writing project JSON: " +
                                      destination.string());
+        std::filesystem::rename(temp, destination);
     }
 
     bool
@@ -92,6 +104,7 @@ namespace lapCore
         name = other.name;
         parent = other.parent;
         index = other.index;
+        object.reset();
         elements = std::move(clonedElements);
         return *this;
     }

@@ -30,7 +30,7 @@ namespace lapCore
     struct ProjectSystemData
     {
         std::string type;
-        int order;
+        int order = 0;
     };
 
     struct IProjectElementData
@@ -93,7 +93,7 @@ namespace lapCore
     {
         std::optional<Object> object = std::nullopt;
         std::string name, parent;
-        int index;
+        int index = -1;
 
         std::vector<std::unique_ptr<IProjectElementData>> elements;
 

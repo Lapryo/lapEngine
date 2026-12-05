@@ -88,9 +88,10 @@ namespace lapCore
         pendingScene = nullptr;
         switchingScene = false;
         preloadSceneCallback = nullptr;
-        for (Scene* scene : scenes)
-            delete scene;
+        auto ownedScenes = std::move(scenes);
         scenes.clear();
+        for (Scene* scene : ownedScenes)
+            delete scene;
     }
 
     Scene*
@@ -266,15 +267,20 @@ namespace lapCore
     void
     World::LoadAssets()
     {
+        // Maps resolve tilesets during parsing; load them after other assets.
+        for (bool mapsOnly : {false, true})
         for (const auto& asset : project.assets)
         {
-            std::string assetPath =
-                std::string(GetApplicationDirectory()) + asset.path.string();
+            if ((asset.type == "map") != mapsOnly) continue;
+            const auto resolved = asset.path.is_absolute() ? asset.path :
+                std::filesystem::path(GetApplicationDirectory()) / asset.path;
+            std::string assetPath = resolved.lexically_normal().string();
             auto name = HASH(asset.name.c_str());
 
             if (asset.type == "texture")
             {
                 auto texture = LoadTexture(assetPath.c_str());
+                if (!IsTextureValid(texture)) { EUTIL::dbgln("Failed to load texture: " + assetPath, ETYPES::LogType::ERROR); continue; }
 
                 for (const auto& data : asset.data)
                 {
@@ -316,15 +322,15 @@ namespace lapCore
 
                 resources.textures.Load(name, {texture, assetPath});
             }
-            else if (asset.type == "shader")
-                resources.shaders.Load(
-                    HASH(asset.name.c_str()),
-                    {LoadShader(std::string(assetPath + ".vs").c_str(),
-                                std::string(assetPath + ".fs").c_str()),
-                     assetPath});
+            else if (asset.type == "shader") {
+                auto shader = LoadShader((assetPath + ".vs").c_str(), (assetPath + ".fs").c_str());
+                if (!IsShaderValid(shader)) { EUTIL::dbgln("Failed to load shader: " + assetPath, ETYPES::LogType::ERROR); continue; }
+                resources.shaders.Load(name, {shader, assetPath});
+            }
             else if (asset.type == "music")
             {
                 auto music = LoadMusicStream(assetPath.c_str());
+                if (!IsMusicValid(music)) { EUTIL::dbgln("Failed to load music: " + assetPath, ETYPES::LogType::ERROR); continue; }
 
                 for (const auto& data : asset.data)
                 {
@@ -344,6 +350,7 @@ namespace lapCore
             else if (asset.type == "sound")
             {
                 auto sound = LoadSound(assetPath.c_str());
+                if (!IsSoundValid(sound)) { EUTIL::dbgln("Failed to load sound: " + assetPath, ETYPES::LogType::ERROR); continue; }
 
                 for (const auto& data : asset.data)
                 {
@@ -360,6 +367,7 @@ namespace lapCore
             else if (asset.type == "model")
             {
                 auto model = LoadModel(assetPath.c_str());
+                if (!IsModelValid(model)) { EUTIL::dbgln("Failed to load model: " + assetPath, ETYPES::LogType::ERROR); continue; }
                 resources.models.Load(name, {model, assetPath});
             }
             else if (asset.type == "font")
@@ -378,6 +386,7 @@ namespace lapCore
             else if (asset.type == "image")
             {
                 auto image = LoadImage(assetPath.c_str());
+                if (!IsImageValid(image)) { EUTIL::dbgln("Failed to load image: " + assetPath, ETYPES::LogType::ERROR); continue; }
 
                 for (const auto& data : asset.data)
                 {
@@ -585,7 +594,8 @@ namespace lapCore
                     }
                 }
 
-                resources.maps.Load(name, {map, assetPath});
+                if (map.size.x > 0 && map.size.y > 0)
+                    resources.maps.Load(name, {map, assetPath});
             }
             else if (asset.type == "tileset")
             {
