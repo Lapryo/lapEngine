@@ -1,9 +1,33 @@
 #include "project/unpacker.hpp"
 #include "json/unpacker.hpp"
 #include <stdexcept>
+#include <optional>
 
 namespace lapCore
 {
+    namespace {
+        thread_local std::optional<std::filesystem::path> projectRoot;
+        thread_local unsigned unpackDepth = 0;
+        struct DepthGuard {
+            DepthGuard() { if (unpackDepth >= 128) throw std::runtime_error("Project nesting exceeds maximum depth (128; possible cycle)"); ++unpackDepth; }
+            ~DepthGuard() { --unpackDepth; }
+        };
+        std::filesystem::path CheckedPath(const std::filesystem::path& path) {
+            auto resolved = std::filesystem::weakly_canonical(ResolveProjectPath(path));
+            if (projectRoot) {
+                auto rootIt = projectRoot->begin(), pathIt = resolved.begin();
+                for (; rootIt != projectRoot->end(); ++rootIt, ++pathIt)
+                    if (pathIt == resolved.end() || *rootIt != *pathIt)
+                        throw std::runtime_error("Project reference outside project directory: " + resolved.string());
+            }
+            return resolved;
+        }
+        struct RootGuard {
+            std::optional<std::filesystem::path> previous = projectRoot;
+            explicit RootGuard(const std::filesystem::path& root) { projectRoot = std::filesystem::weakly_canonical(root); }
+            ~RootGuard() { projectRoot = std::move(previous); }
+        };
+    }
     std::filesystem::path
     GetGroupPath(const std::filesystem::path& replacementPath)
     {
@@ -28,7 +52,7 @@ namespace lapCore
 
             groupPath = GetGroupPath(replacementPath);
 
-            auto path = categoryPath / groupPath / replacementPath.filename();
+            auto path = CheckedPath(categoryPath / groupPath / replacementPath.filename());
 
             fileJson = UnpackFile(path);
         }
@@ -47,7 +71,7 @@ namespace lapCore
         if (groupPath.generic_string() != "def")
             fileJson["group"] = groupPath.generic_string();
 
-        return categoryPath / groupPath;
+        return CheckedPath(categoryPath / groupPath);
     }
 
     json
@@ -57,6 +81,7 @@ namespace lapCore
             unpackerFunction,
         std::filesystem::path startingPath, std::string optional)
     {
+        DepthGuard depth;
         if (!jsonContains(projectJson, key))
             return json();
 
@@ -69,7 +94,7 @@ namespace lapCore
         {
             const std::filesystem::path replacementPath =
                 GetReplacementValue(resultJson);
-            const std::filesystem::path path = startingPath / replacementPath;
+            const std::filesystem::path path = CheckedPath(startingPath / replacementPath);
 
             // Do NOT pass an unresolved collection reference to UnpackPrefab:
             // it would incorrectly look under prefabs/def/.
@@ -111,7 +136,7 @@ namespace lapCore
     {
         auto groupDirectory =
             UnpackGroupedFile(fileJson, startingPath, category);
-        return groupDirectory / fileJson.at(key).get<std::string>();
+        return CheckedPath(groupDirectory / fileJson.at(key).get<std::string>());
     }
 
     // Unpacking
@@ -201,6 +226,7 @@ namespace lapCore
     UnpackChildOverrides(const json& parentJson,
                          std::filesystem::path startingPath)
     {
+        DepthGuard depth;
         if (!parentJson.is_object() || !parentJson.contains("children"))
             return json();
 
@@ -208,7 +234,7 @@ namespace lapCore
         if (wantsReplacement(children))
         {
             const std::filesystem::path path =
-                startingPath / GetReplacementValue(children);
+                CheckedPath(startingPath / GetReplacementValue(children));
             if (!std::filesystem::is_regular_file(path))
                 throw std::runtime_error("Missing child override collection: " +
                                          path.string());
@@ -327,7 +353,7 @@ namespace lapCore
     {
         auto groupDirectory = UnpackGroupedFile(prefabModificationJson,
                                                 startingPath, "modifications");
-        const auto directoryPath = groupDirectory / optional;
+        const auto directoryPath = CheckedPath(groupDirectory / optional);
 
         // Child overrides are keyed by the prefab child's name. Treating the
         // map as a single child loses those keys and fails on "exclude".
@@ -357,7 +383,7 @@ namespace lapCore
 
         const auto groupDirectory =
             UnpackGroupedFile(childPrefabJson, startingPath, "children");
-        const auto directoryPath = groupDirectory / optional;
+        const auto directoryPath = CheckedPath(groupDirectory / optional);
 
         // Some formats wrap the child override in "modifications".
         if (childPrefabJson.contains("modifications") &&
@@ -397,6 +423,7 @@ namespace lapCore
         // Collection files are relative to the entry project file, regardless
         // of whether that file is YAML or JSON.
         const auto rootPath = resolvedPath.parent_path();
+        RootGuard rootGuard(rootPath);
 
         json assetsJson = UnpackArrayOrInline(projectJson, "assets",
                                               UnpackAsset, rootPath, "");

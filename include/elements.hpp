@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <variant>
+#include <utility>
 
 namespace lapCore
 {
@@ -357,6 +358,34 @@ namespace lapCore
             // Not serializeable
             std::function<void()> onStart, onPlay, onEnd;
 
+            SoundPoint() = default;
+            // Copies represent a new authored sound point, never a second owner
+            // of an existing audio handle. Moves transfer playback ownership.
+            SoundPoint(const SoundPoint& other)
+                : audioID(other.audioID), isMusic(other.isMusic), positional(other.positional),
+                  active(other.active), usesOwn(other.usesOwn), cutoffDistance(other.cutoffDistance),
+                  target(other.target), autoPlay(other.autoPlay), sceneMix(other.sceneMix),
+                  onStart(other.onStart), onPlay(other.onPlay), onEnd(other.onEnd) {}
+            SoundPoint& operator=(const SoundPoint& other) {
+                if (this != &other) { SoundPoint copy(other); Swap(copy); }
+                return *this;
+            }
+            SoundPoint(SoundPoint&& other) noexcept { Swap(other); }
+            SoundPoint& operator=(SoundPoint&& other) noexcept {
+                if (this != &other) { SoundPoint moved(std::move(other)); Swap(moved); }
+                return *this;
+            }
+            void Swap(SoundPoint& other) noexcept {
+                using std::swap;
+                swap(audioID, other.audioID); swap(isMusic, other.isMusic);
+                swap(positional, other.positional); swap(active, other.active);
+                swap(usesOwn, other.usesOwn); swap(cutoffDistance, other.cutoffDistance);
+                swap(target, other.target); swap(musicPlayback, other.musicPlayback);
+                swap(soundPlayback, other.soundPlayback); swap(playing, other.playing);
+                swap(initialized, other.initialized); swap(autoPlay, other.autoPlay);
+                swap(fadeInElapsed, other.fadeInElapsed); swap(sceneMix, other.sceneMix);
+                swap(onStart, other.onStart); swap(onPlay, other.onPlay); swap(onEnd, other.onEnd);
+            }
             ~SoundPoint()
             {
                 if (!IsAudioDeviceReady())

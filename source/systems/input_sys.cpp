@@ -56,8 +56,8 @@ namespace lapCore::SYSTEMS
             return true;
 
         const bool consumed =
-            std::find(consumedKeys.begin(), consumedKeys.end(), button) !=
-            consumedKeys.end();
+            std::find(consumedMouseButtons.begin(), consumedMouseButtons.end(), button) !=
+            consumedMouseButtons.end();
 
         if (consumed && !entry.shared)
             return true;
@@ -65,7 +65,7 @@ namespace lapCore::SYSTEMS
         // Shared inputs may ignore previous consumption, but still consume
         // the input for later non-shared actions.
         if (!consumed)
-            consumedKeys.push_back(button);
+            consumedMouseButtons.push_back(button);
 
         EventRegistry::Fire(scene, entry.eventID);
         return true;
@@ -130,15 +130,16 @@ namespace lapCore::SYSTEMS
         if (!shouldFire)
             return true;
 
+        auto& consumedControls = controlType == ActionMap::ControlType::AXIS ? consumedGamepadAxes : consumedGamepadButtons;
         const bool consumed =
-            std::find(consumedKeys.begin(), consumedKeys.end(), button) !=
-            consumedKeys.end();
+            std::find(consumedControls.begin(), consumedControls.end(), button) !=
+            consumedControls.end();
 
         if (consumed && !entry.shared)
             return true;
 
         if (!consumed)
-            consumedKeys.push_back(button);
+            consumedControls.push_back(button);
 
         EventRegistry::Fire(scene, entry.eventID);
         return true;
@@ -148,6 +149,9 @@ namespace lapCore::SYSTEMS
     InputSystem::Update(float deltaTime)
     {
         consumedKeys.clear();
+        consumedMouseButtons.clear();
+        consumedGamepadButtons.clear();
+        consumedGamepadAxes.clear();
         if (!scene->world->currentActionMap)
             return;
 

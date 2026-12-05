@@ -38,7 +38,7 @@ namespace lapCore
             type = entt::type_hash<EventContainer<Args...>>::value();
         }
 
-        std::vector<Listener> listeners;
+        std::vector<std::shared_ptr<Listener>> listeners;
     };
 
     // =========================================================================
@@ -48,7 +48,7 @@ namespace lapCore
     class EventRegistry
     {
     public:
-        using UniqueEventContainer = std::unique_ptr<IEventContainer>;
+        using UniqueEventContainer = std::shared_ptr<IEventContainer>;
         using EventMap =
             std::unordered_map<entt::id_type, UniqueEventContainer>;
         using ObjectMap = std::unordered_map<Object, UniqueEventContainer>;
@@ -80,11 +80,12 @@ namespace lapCore
         Connect(Scene* owner, entt::id_type eventID, Func&& func)
         {
             using Container = EventContainer<std::decay_t<Args>...>;
+            auto listener = std::make_shared<typename Container::Listener>(std::forward<Func>(func));
 
             auto& ptr = eventCallbacks[owner][eventID];
 
             if (!ptr)
-                ptr = std::make_unique<Container>();
+                ptr = std::make_shared<Container>();
 
             if (ptr->type != entt::type_hash<Container>::value())
             {
@@ -94,7 +95,7 @@ namespace lapCore
             }
 
             auto* container = static_cast<Container*>(ptr.get());
-            container->listeners.emplace_back(std::forward<Func>(func));
+            container->listeners.emplace_back(std::move(listener));
         }
 
         template <typename... Args>
@@ -119,12 +120,14 @@ namespace lapCore
                 return;
             }
 
-            auto* container = static_cast<Container*>(it->second.get());
+            auto owner = it->second;
+            auto* container = static_cast<Container*>(owner.get());
+            const auto snapshot = container->listeners;
 
-            for (auto& listener : container->listeners)
+            for (const auto& listener : snapshot)
             {
-                if (listener)
-                    listener(scene, std::forward<Args>(args)...);
+                if (listener && *listener)
+                    (*listener)(scene, args...);
             }
         }
 
@@ -137,11 +140,12 @@ namespace lapCore
         Connect(Scene* scene, Object object, Func&& func)
         {
             using Container = EventContainer<std::decay_t<Args>...>;
+            auto listener = std::make_shared<typename Container::Listener>(std::forward<Func>(func));
 
             auto& ptr = objEventCallbacks[scene][object];
 
             if (!ptr)
-                ptr = std::make_unique<Container>();
+                ptr = std::make_shared<Container>();
 
             if (ptr->type != entt::type_hash<Container>::value())
             {
@@ -151,7 +155,7 @@ namespace lapCore
             }
 
             auto* container = static_cast<Container*>(ptr.get());
-            container->listeners.emplace_back(std::forward<Func>(func));
+            container->listeners.emplace_back(std::move(listener));
         }
 
         template <typename... Args>
@@ -177,12 +181,14 @@ namespace lapCore
                 return;
             }
 
-            auto* container = static_cast<Container*>(it->second.get());
+            auto owner = it->second;
+            auto* container = static_cast<Container*>(owner.get());
+            const auto snapshot = container->listeners;
 
-            for (auto& listener : container->listeners)
+            for (const auto& listener : snapshot)
             {
-                if (listener)
-                    listener(scene, std::forward<Args>(args)...);
+                if (listener && *listener)
+                    (*listener)(scene, args...);
             }
         }
 
@@ -191,11 +197,12 @@ namespace lapCore
         ConnectGlobal(entt::id_type eventID, Func&& func)
         {
             using Container = EventContainer<std::decay_t<Args>...>;
+            auto listener = std::make_shared<typename Container::Listener>(std::forward<Func>(func));
 
             auto& ptr = globalEventCallbacks[eventID];
 
             if (!ptr)
-                ptr = std::make_unique<Container>();
+                ptr = std::make_shared<Container>();
 
             if (ptr->type != entt::type_hash<Container>::value())
             {
@@ -205,7 +212,7 @@ namespace lapCore
             }
 
             auto* container = static_cast<Container*>(ptr.get());
-            container->listeners.emplace_back(std::forward<Func>(func));
+            container->listeners.emplace_back(std::move(listener));
         }
 
         template <typename... Args>
@@ -229,12 +236,14 @@ namespace lapCore
                 return;
             }
 
-            auto* container = static_cast<Container*>(it->second.get());
+            auto owner = it->second;
+            auto* container = static_cast<Container*>(owner.get());
+            const auto snapshot = container->listeners;
 
-            for (auto& listener : container->listeners)
+            for (const auto& listener : snapshot)
             {
-                if (listener)
-                    listener(nullptr, args...);
+                if (listener && *listener)
+                    (*listener)(nullptr, args...);
             }
         }
 
@@ -264,12 +273,14 @@ namespace lapCore
                 return;
             }
 
-            auto* container = static_cast<Container*>(it->second.get());
+            auto owner = it->second;
+            auto* container = static_cast<Container*>(owner.get());
+            const auto snapshot = container->listeners;
 
-            for (auto& listener : container->listeners)
+            for (const auto& listener : snapshot)
             {
-                if (listener)
-                    listener(scene, source, std::forward<Args>(args)...);
+                if (listener && *listener)
+                    (*listener)(scene, source, args...);
             }
         }
 

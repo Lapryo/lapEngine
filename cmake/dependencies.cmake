@@ -4,11 +4,12 @@ include(FetchContent)
 function(fetch_library name repository branch)
     string(TOUPPER "${name}" upper_name)
 
+    set(LAP_${upper_name}_REVISION "origin/${branch}" CACHE STRING "Git revision for ${name} (commit or tag recommended)")
     FetchContent_Declare(
         ${name}
         GIT_REPOSITORY ${repository}
-        GIT_TAG origin/${branch}
-        GIT_SHALLOW TRUE
+        GIT_TAG ${LAP_${upper_name}_REVISION}
+        GIT_SHALLOW FALSE
         GIT_SUBMODULES ""
     )
 
@@ -26,11 +27,12 @@ function(fetch_dependencies)
         set(BOX2D_BENCHMARKS OFF)
         set(BOX2D_DOCS OFF)
 
+        set(LAP_BOX2D_REVISION "v3.2.0" CACHE STRING "Box2D Git revision")
         FetchContent_Declare(
             box2d
             GIT_REPOSITORY https://github.com/erincatto/box2d.git
-            GIT_TAG v3.2.0
-            GIT_SHALLOW TRUE
+            GIT_TAG ${LAP_BOX2D_REVISION}
+            GIT_SHALLOW FALSE
         )
 
         FetchContent_MakeAvailable(box2d)
@@ -103,9 +105,10 @@ function(fetch_dependencies)
     set(RYML_DEFAULT_CALLBACK_USES_EXCEPTIONS ON CACHE BOOL "" FORCE)
     set(RYML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(RYML_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
+    set(LAP_RYML_REVISION "v0.11.1" CACHE STRING "RapidYAML Git revision")
     FetchContent_Declare(ryml
         GIT_REPOSITORY https://github.com/biojppm/rapidyaml.git
-        GIT_TAG v0.11.1
+        GIT_TAG ${LAP_RYML_REVISION}
         GIT_SHALLOW FALSE
         GIT_SUBMODULES_RECURSE TRUE
     )

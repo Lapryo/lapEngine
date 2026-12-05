@@ -76,7 +76,8 @@ namespace lapCore
         std::map<unsigned int, TilesetInfo> tilesets;
 
         //.        LAYER ID      OBJECT ID
-        std::map<unsigned int, entt::id_type> objects;
+        std::map<unsigned int, entt::id_type> objects; // Legacy last object ID per layer.
+        std::map<unsigned int, std::vector<Object>> objectIDsByLayer; // All generated entity handles.
 
         void
         LoadFromTMJ(ResourceManager* resources, const std::string& filePath);

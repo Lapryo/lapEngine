@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.hpp"
+#include "component_storage.hpp"
 
 #include "json/value.hpp"
 #if LAP_INCLUDE_YAML
@@ -122,6 +123,7 @@ namespace lapCore
 
             const entt::id_type id = GetTypeID<T>();
 
+            detail::RegisterComponentStorage<T>();
             reverseLookup[name] = id;
 
             registry<Format>[id] = MiddlemanEntry<Format>{

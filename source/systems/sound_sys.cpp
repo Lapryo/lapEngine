@@ -15,6 +15,7 @@ namespace lapCore::SYSTEMS
             return;
 
         auto view = scene->objects.view<ELEMENTS::SoundPoint>();
+        std::vector<std::pair<Object, std::function<void()>>> callbacks;
 
         for (auto [object, sound] : view.each())
         {
@@ -37,7 +38,7 @@ namespace lapCore::SYSTEMS
                 sound.playing = false;
 
                 if (sound.onEnd)
-                    sound.onEnd();
+                    callbacks.emplace_back(object, sound.onEnd);
 
                 continue;
             }
@@ -70,7 +71,7 @@ namespace lapCore::SYSTEMS
                     sound.playing = true;
 
                     if (sound.onStart)
-                        sound.onStart();
+                        callbacks.emplace_back(object, sound.onStart);
                 }
                 else
                 {
@@ -98,7 +99,7 @@ namespace lapCore::SYSTEMS
                     sound.playing = true;
 
                     if (sound.onStart)
-                        sound.onStart();
+                        callbacks.emplace_back(object, sound.onStart);
                 }
             }
 
@@ -122,7 +123,7 @@ namespace lapCore::SYSTEMS
                     sound.playing = false;
 
                     if (sound.onEnd)
-                        sound.onEnd();
+                        callbacks.emplace_back(object, sound.onEnd);
                 }
             }
             else
@@ -139,7 +140,7 @@ namespace lapCore::SYSTEMS
                     sound.playing = false;
 
                     if (sound.onEnd)
-                        sound.onEnd();
+                        callbacks.emplace_back(object, sound.onEnd);
                 }
             }
 
@@ -198,7 +199,7 @@ namespace lapCore::SYSTEMS
                 SetMusicPan(sound.musicPlayback, pan);
 
                 if (sound.playing && sound.onPlay)
-                    sound.onPlay();
+                    callbacks.emplace_back(object, sound.onPlay);
             }
             else
             {
@@ -209,8 +210,10 @@ namespace lapCore::SYSTEMS
                 SetSoundPan(sound.soundPlayback, pan);
 
                 if (sound.playing && sound.onPlay)
-                    sound.onPlay();
+                    callbacks.emplace_back(object, sound.onPlay);
             }
         }
+        for (auto& [object, callback] : callbacks)
+            if (scene->FindElement<ELEMENTS::SoundPoint>(object)) callback();
     }
 } // namespace lapCore::SYSTEMS

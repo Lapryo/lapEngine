@@ -16,6 +16,7 @@ namespace lapCore
         Project project;
 
         project.name = projectJson.value("name", "Default Project");
+        project.version = projectJson.value("version", "");
 
         if (projectJson.contains("assets"))
             project.assets = MakeAssets(projectJson.at("assets"));
@@ -53,7 +54,7 @@ namespace lapCore
         {
             for (const auto& [key, value] : assetJson.at("data").items())
             {
-                asset.data[key] = value.get<std::string>();
+                asset.data[key] = value.is_string() ? value.get<std::string>() : value.dump();
             }
         }
 

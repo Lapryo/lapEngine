@@ -17,6 +17,8 @@ namespace lapCore::SYSTEMS
 
         void
         OnDestroy();
+        void Disconnect() override { OnDestroy(); }
+        void OnDestroyObject(Object object);
 
         std::string
         GetName() const override

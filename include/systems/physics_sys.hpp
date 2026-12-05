@@ -25,6 +25,9 @@ namespace lapCore::SYSTEMS
         void
         Update(float deltaTime) override;
 
+        void Connect();
+        void Disconnect() override;
+        void RemoveBody(entt::registry& registry, Object entity);
         void
         RegisterBodies();
         b2BodyId
@@ -35,6 +38,7 @@ namespace lapCore::SYSTEMS
 
         // Each retained scene advances its own physics timeline.
         float accumulator = 0.f;
+        bool connected = false;
 
         std::string
         GetName() const override

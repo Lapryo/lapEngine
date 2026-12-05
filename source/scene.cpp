@@ -2,10 +2,12 @@
 #include "world.hpp"
 #include "systems.hpp"
 #include "event.hpp"
+#include "elements.hpp"
 
 #include "middleman.hpp"
 
 #include <iostream>
+#include <unordered_set>
 
 #ifdef LAP_DEBUG
 #include "debugger.hpp"
@@ -24,12 +26,15 @@ namespace lapCore
                           : FindFirstObject(HASH_ID(data.parent.c_str()));
         auto object = AddObject(HASH_ID(data.name.c_str()), parent, data.index);
 
+        if (object == entt::null) return object;
         for (const auto& elementData : data.elements)
         {
+            if (!elementData) continue;
             auto entry = Middleman::TryGet(elementData->GetTypeID());
             if (!entry)
                 continue;
-            entry->emplace(objects, object, elementData->GetRawData());
+            try { entry->emplace(objects, object, elementData->GetRawData()); }
+            catch (...) { RemoveObject(object); throw; }
         }
 
         return object;
@@ -39,6 +44,7 @@ namespace lapCore
     Scene::AddPrefabObject(ProjectInstancedPrefabData& data)
     {
         auto object = AddObject(data.objectData);
+        if (object == entt::null) return object;
         for (auto& childData : data.children)
         {
             auto obj = AddPrefabObject(childData);
@@ -63,6 +69,15 @@ namespace lapCore
         if (!sourceData)
             return entt::null;
 
+        if (&otherRegistry == &objects) {
+            std::unordered_set<Object> visited;
+            for (auto p = newData.parent; p != entt::null;) {
+                if (p == otherObject || !visited.insert(p).second) return entt::null;
+                auto* d = GetObject(p);
+                if (!d) return entt::null;
+                p = d->parent;
+            }
+        }
         // Copy the children before adding anything to the registry.
         // This prevents same-registry cloning from modifying our iteration.
         auto children = sourceData->children;
@@ -87,12 +102,21 @@ namespace lapCore
 
             if (!destination)
             {
-                // A matching storage must exist in the destination.
-                std::cerr << "Missing destination storage: " << id << '\n';
-                continue;
+                if (auto factory = detail::storageFactories.find(id); factory != detail::storageFactories.end()) {
+                    factory->second(objects);
+                    destination = objects.storage(id);
+                }
+                if (!destination) {
+                    RemoveObject(object);
+                    throw std::runtime_error("Cannot clone unregistered component storage: " + std::to_string(id));
+                }
             }
 
             destination->push(object, storage.value(otherObject));
+            if (!destination->contains(object)) {
+                RemoveObject(object);
+                throw std::runtime_error("Component cannot be copied: " + std::to_string(id));
+            }
         }
 
         // Clone descendants recursively.
@@ -221,6 +245,12 @@ namespace lapCore
 
     Scene::~Scene()
     {
+#if LAP_INCLUDE_SCRIPT_SYSTEM
+        if (auto* script = FindSystem<SYSTEMS::ScriptSystem>()) {
+            try { script->OnDestroy(); }
+            catch (...) { std::cerr << "Script destruction callback failed\n"; }
+        }
+#endif
         EventRegistry::Disconnect(this);
 
         // Disconnect signals before destroying system owners OR components.
@@ -245,7 +275,7 @@ namespace lapCore
     {
         auto* parentData = GetObject(parent);
 
-        if (!parentData || index < -1)
+        if (!parentData || index < -1 || removing.contains(parent))
             return entt::null;
 
         unsigned int newIndex;
@@ -260,7 +290,7 @@ namespace lapCore
             {
                 auto lastIndex = parentData->children.rbegin()->first;
 
-                if (lastIndex == UINT_MAX)
+                if (lastIndex >= INT_MAX)
                     return entt::null;
 
                 newIndex = lastIndex + 1;
@@ -269,6 +299,9 @@ namespace lapCore
         else
         {
             newIndex = static_cast<unsigned int>(index);
+            // ObjectData::index is signed; do not shift beyond its range.
+            if (!parentData->children.empty() && parentData->children.rbegin()->first >= INT_MAX)
+                return entt::null;
         }
 
         auto object = objects.create();
@@ -336,7 +369,8 @@ namespace lapCore
             int depth = 0;
             auto current = object;
 
-            while (current != root && current != entt::null)
+            std::unordered_set<Object> visited;
+            while (current != root && current != entt::null && visited.insert(current).second)
             {
                 auto* data = GetObject(current);
                 if (!data)
@@ -424,28 +458,30 @@ namespace lapCore
         return entt::null;
     }
 
+    static void SyncChildren(Scene& scene, ObjectData& parent)
+    {
+        for (const auto& [index, child] : parent.children)
+            if (auto* data = scene.GetObject(child)) data->index = static_cast<int>(index);
+    }
+
     bool
     Scene::RemoveObject(Object object, ETYPES::ShiftMode shiftMode)
     {
-        // Remove all descendants first
-        auto* data = GetObject(object);
-        if (!data)
+        if (object == root || !GetObject(object) || !removing.insert(object).second)
             return false;
-
-        for (const auto& [index, child] : data->children)
-        {
-            RemoveObject(child);
+        struct Guard { std::unordered_set<Object>& set; Object object; ~Guard(){set.erase(object);} } guard{removing, object};
+        const auto children = GetChildren(object);
+        for (auto child : children) RemoveObject(child);
+#if LAP_INCLUDE_SCRIPT_SYSTEM
+        if (auto* script = FindSystem<SYSTEMS::ScriptSystem>()) script->OnDestroyObject(object);
+#endif
+        auto* data = GetObject(object);
+        if (!data) return false;
+        if (auto* parent = GetObject(data->parent)) {
+            EUTIL::ShiftMap(parent->children, shiftMode, data->index, Object{}, false);
+            SyncChildren(*this, *parent);
         }
-
-        // Remove from the parent's children map and shift the indices
-        auto* parentData = GetObject(data->parent);
-        if (parentData)
-        {
-            EUTIL::ShiftMap(parentData->children, shiftMode, data->index,
-                            Object{}, false);
-        }
-
-        // Finally, destroy the object
+        EventRegistry::Disconnect(this, object);
         objects.destroy(object);
         return true;
     }
@@ -456,37 +492,35 @@ namespace lapCore
                           ETYPES::ShiftMode endShiftMode)
     {
         auto* data = GetObject(object);
-        if (!data)
-            return false;
-
-        auto* oldParentData = GetObject(data->parent);
-        auto* newParentData = GetObject(newParent);
-
-        if (!newParentData)
-            return false;
-
-        // Remove from the old parent's children map and shift the indices
-        if (oldParentData)
-        {
-            EUTIL::ShiftMap(oldParentData->children, startShiftMode,
-                            data->index, Object{}, false);
+        auto* destination = GetObject(newParent);
+        if (!data || !destination || object == root || removing.contains(object) || removing.contains(newParent)) return false;
+        std::unordered_set<Object> visited;
+        for (auto current = newParent; current != entt::null;) {
+            if (current == object || !visited.insert(current).second) return false;
+            auto* ancestor = GetObject(current);
+            if (!ancestor) return false;
+            current = ancestor->parent;
         }
-
-        // Update the object's parent and index
+        if (data->parent == newParent) return true;
+        auto* old = GetObject(data->parent);
+        auto next = destination->children.empty() ? 0u : destination->children.rbegin()->first + 1u;
+        if (next > INT_MAX || (!destination->children.empty() && next == 0)) return false;
+        EUTIL::ShiftMap(destination->children, endShiftMode, next, object, true);
+        if (old) {
+            EUTIL::ShiftMap(old->children, startShiftMode, data->index, Object{}, false);
+            SyncChildren(*this, *old);
+        }
         data->parent = newParent;
-        data->index = static_cast<unsigned int>(newParentData->children.size());
-
-        // Add to the new parent's children map and shift the indices
-        EUTIL::ShiftMap(newParentData->children, endShiftMode, data->index,
-                        object, true);
-
-        // Synchronize child indices for the new parent
-        for (const auto& [childIndex, child] : newParentData->children)
-        {
-            GetObject(child)->index = childIndex;
-        }
-
+        data->index = static_cast<int>(next);
         return true;
+    }
+
+    void Scene::BeforeRemoveElement(Object object, entt::id_type component)
+    {
+#if LAP_INCLUDE_SCRIPT_SYSTEM
+        if (component == entt::type_hash<ELEMENTS::Script>::value())
+            if (auto* script = FindSystem<SYSTEMS::ScriptSystem>()) script->OnDestroyObject(object);
+#endif
     }
 
     ObjectData*

@@ -1,5 +1,132 @@
-build
-bin
+# ==============================
+# Build directories
+# ==============================
+/build/
+/build-*/
+/build_*/
+/cmake-build-*/
+/out/
+/install/
+/dist/
+
+# ==============================
+# CMake
+# ==============================
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+CMakeUserPresets.json
+_deps/
+Testing/
+DartConfiguration.tcl
+
+# ==============================
+# Ninja
+# ==============================
+.ninja_deps
+.ninja_log
+build.ninja
+rules.ninja
+
+# ==============================
+# Compiled objects
+# ==============================
+*.o
+*.obj
+*.lo
+*.pch
+*.gch
+
+# ==============================
+# Compiled libraries
+# ==============================
+*.a
+*.lib
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exp
+
+# ==============================
+# Executables
+# ==============================
+*.exe
+*.out
+*.app
+*.elf
+
+# ==============================
+# Debugging and profiling
+# ==============================
+*.pdb
+*.ilk
+*.dSYM/
+*.dmp
+*.stackdump
+*.profraw
+*.profdata
+*.gcda
+*.gcno
+*.gcov
+gmon.out
+core
+core.[0-9]*
+
+# ==============================
+# IDEs and editors
+# ==============================
+.vs/
+.vscode/
+.idea/
+.cache/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.swp
+*.swo
+
+# ==============================
+# Test output and coverage
+# ==============================
+/tests/results/
+/coverage/
+/coverage-report/
+coverage.xml
+coverage.info
+test-results.xml
+
+# ==============================
+# Operating systems
+# ==============================
 .DS_Store
-.vscode
-.clang-format
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+# ==============================
+# Temporary files and logs
+# ==============================
+*.log
+*.tmp
+*.temp
+*.bak
+*~
+
+# ==============================
+# ImGui
+# ==============================
+imgui.ini
+
+# ==============================
+# Local environment
+# ==============================
+.env
+.env.*
+!.env.example

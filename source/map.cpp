@@ -5,6 +5,10 @@
 
 #include "json/value.hpp"
 #include "world.hpp"
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <limits>
 
 namespace lapCore
 {
@@ -20,7 +24,7 @@ namespace lapCore
         if (!sourceFile.empty())
         {
             tileset.id = HASH_ID(sourceFile.c_str());
-            tileset.firstGID = tilesetJson.value("firstgid", 0);
+            tileset.firstGID = tilesetJson.value("firstgid", 0u);
 
             auto tilesetPtr = resources->tilesets.TryGet(tileset.id);
             if (tilesetPtr)
@@ -90,10 +94,10 @@ namespace lapCore
             for (const auto& [tilesetIndex, tileset] : map.tilesets)
             {
                 if (tileID >= tileset.firstGID &&
-                    tileID < tileset.firstGID + tileset.count)
+                    tileID - tileset.firstGID < tileset.count)
                 {
                     tile.tileset = tilesetIndex;
-                    auto it = tileset.types.find(tileID);
+                    auto it = tileset.types.find(tileID - tileset.firstGID);
                     if (it != tileset.types.end())
                         tile.properties["type"] = it->second;
 
@@ -118,13 +122,17 @@ namespace lapCore
         {
             Map::Tile tile;
 
-            tile.id = objectJson.value("gid", 0);
-            tile.rect.x = objectJson.value("x", 0);
-            tile.rect.y = objectJson.value("y", 0);
-            tile.rect.width = objectJson.value("width", 0);
-            tile.rect.height = objectJson.value("height", 0);
+            auto rawGID = objectJson.value("gid", 0u);
+            tile.id = rawGID & TILE_MASK;
+            tile.flipX = (rawGID & FLIP_H) != 0;
+            tile.flipY = (rawGID & FLIP_V) != 0;
+            tile.flipD = (rawGID & FLIP_D) != 0;
+            tile.rect.x = objectJson.value("x", 0.f);
+            tile.rect.y = objectJson.value("y", 0.f);
+            tile.rect.width = objectJson.value("width", 0.f);
+            tile.rect.height = objectJson.value("height", 0.f);
 
-            tile.rect.y -= tile.rect.height;
+            if (tile.id != 0) tile.rect.y -= tile.rect.height;
             tile.opacity = objectJson.value("opacity", 1.f);
             tile.isObject = true;
 
@@ -137,9 +145,10 @@ namespace lapCore
                 {
                     std::string propName = propJson.value("name", "");
                     if (propName == "")
-                        break;
+                        continue;
 
-                    std::string propVal = propJson.value("value", "");
+                    const auto prop = propJson.value("value", json(""));
+                    std::string propVal = prop.is_string() ? prop.get<std::string>() : prop.dump();
                     tile.properties[propName] = propVal;
                 }
             }
@@ -147,7 +156,7 @@ namespace lapCore
             for (const auto& [tilesetIndex, tileset] : map.tilesets)
             {
                 if (tile.id >= tileset.firstGID &&
-                    tile.id < tileset.firstGID + tileset.count)
+                    tile.id - tileset.firstGID < tileset.count)
                 {
                     tile.tileset = tilesetIndex;
 
@@ -183,8 +192,11 @@ namespace lapCore
         else
             return;
 
-        if (layerJson.value("type", "") != "tilelayer")
-            return;
+        const auto opacity = layerJson.value("opacity", 1.f);
+        if (!std::isfinite(opacity) || opacity < 0.f || opacity > 1.f)
+            throw std::runtime_error("Invalid Tiled layer opacity");
+        for (auto& tile : map.layers.at(index).second)
+            tile.opacity = std::clamp(tile.opacity * opacity, 0.f, 1.f);
     }
 
     void
@@ -202,19 +214,26 @@ namespace lapCore
     {
         json mapJson = EUTIL::ReadFileToJsonObject(filePath, false);
 
-        size.x = mapJson.value("width", 0);
-        size.y = mapJson.value("height", 0);
-        tileSize.x = mapJson.value("tilewidth", 0);
-        tileSize.y = mapJson.value("tileheight", 0);
-
-        GetTilesets(*this, mapJson, filePath, resources);
-        GetLayers(*this, mapJson);
+        Map next;
+        auto width = mapJson.value("width", 0u), height = mapJson.value("height", 0u);
+        auto tw = mapJson.value("tilewidth", 0u), th = mapJson.value("tileheight", 0u);
+        if (!width || !height || !tw || !th || width > (1u << 24) || height > (1u << 24) || !resources)
+            throw std::runtime_error("Invalid Tiled map dimensions or resources");
+        if (mapJson.value("infinite", false)) throw std::runtime_error("Infinite Tiled maps are unsupported");
+        next.size = {static_cast<float>(width), static_cast<float>(height)};
+        next.tileSize = {static_cast<float>(tw), static_cast<float>(th)};
+        GetTilesets(next, mapJson, filePath, resources);
+        GetLayers(next, mapJson);
+        *this = std::move(next);
     }
 
     std::vector<Map::MapObjectData>
     Map::LoadObjects(Scene* scene)
     {
+        if (!scene || !scene->world) throw std::invalid_argument("Map requires a scene with a world");
         std::vector<MapObjectData> mapObjects;
+        objects.clear();
+        objectIDsByLayer.clear();
 
         // Should i load it as children to the root? or should they be grouped
         // by objects?
@@ -223,27 +242,34 @@ namespace lapCore
         {
             for (const auto& tileData : layer.second.second)
             {
-                MapObjectData data;
+                MapObjectData data{};
 
                 std::string tileName = "tile_" + std::to_string(layer.first) +
                                        "_" + std::to_string(tileData.id) + "_" +
                                        std::to_string(tileData.rect.x) + "_" +
                                        std::to_string(tileData.rect.y);
 
+                auto tilesetInfo = tilesets.find(tileData.tileset);
+                const AssetData<Tileset>* tileset = nullptr;
+                if (tileData.id != 0) {
+                    if (tilesetInfo == tilesets.end() || tileData.id < tilesetInfo->second.firstGID ||
+                        tileData.id - tilesetInfo->second.firstGID >= tilesetInfo->second.count) continue;
+                    tileset = scene->world->resources.tilesets.TryGet(tilesetInfo->second.id);
+                    if (!tileset || !tileset->asset.columns) continue;
+                }
                 auto tileObjID = HASH_ID(tileName.c_str());
                 auto tileObject = scene->AddObject(tileObjID);
-                objects[layer.first] = tileObjID;
-
-                auto tileset = scene->world->resources.tilesets.TryGet(
-                    tilesets[tileData.tileset].id);
-                if (!tileset)
-                    continue;
+                if (tileObject == entt::null) continue;
+                objects[layer.first] = tileObjID; // Legacy last-object lookup.
+                objectIDsByLayer[layer.first].push_back(tileObject);
+                data.zLayer = layer.first;
+                data.tint = WHITE;
 
                 data.position = {tileData.rect.x, tileData.rect.y};
                 if (tileData.id != 0)
                 {
                     unsigned int localID =
-                        tileData.id - tilesets[tileData.tileset].firstGID;
+                        tileData.id - tilesetInfo->second.firstGID;
                     int column = localID % tileset->asset.columns;
                     int row = localID / tileset->asset.columns;
 
@@ -300,7 +326,7 @@ namespace lapCore
                     data.rotation = rotation;
 
                     data.tint = {255, 255, 255,
-                                 (unsigned char)(255 * tileData.opacity)};
+                                 (unsigned char)(255 * std::clamp(tileData.opacity, 0.f, 1.f))};
                     data.ySort = data.position.y + tileSize.y;
 
                     if (tileData.isObject)
@@ -311,10 +337,7 @@ namespace lapCore
                             (tileData.rect.height / 2.f) - (tileSize.y / 2.f);
                     }
                 }
-                else if (tileData.isObject)
-                {
-                    data.position.y += tileSize.y;
-                }
+                // Non-tile object markers use their authored top-left position.
 
                 data.properties = tileData.properties;
                 data.isTileObject = tileData.isObject;
@@ -333,6 +356,9 @@ namespace lapCore
         layers.clear();
         tilesets.clear();
         objects.clear();
+        objectIDsByLayer.clear();
+        size = {};
+        tileSize = {};
     }
 
     void
@@ -340,20 +366,22 @@ namespace lapCore
     {
         json tilesetJson = EUTIL::ReadFileToJsonObject(filePath, false);
 
-        textureID = HASH_ID(tilesetJson.value("image", "").c_str());
-
-        columns = tilesetJson.value("columns", 0);
-        count = tilesetJson.value("tilecount", 0);
+        Tileset next;
+        next.textureID = HASH_ID(tilesetJson.value("image", "").c_str());
+        next.columns = tilesetJson.value("columns", 0u);
+        next.count = tilesetJson.value("tilecount", 0u);
+        if (!next.columns || !next.count) throw std::runtime_error("Invalid or unsupported Tiled tileset dimensions");
 
         if (tilesetJson.contains("tiles"))
         {
             for (const auto& tileJson : tilesetJson.at("tiles"))
             {
-                unsigned int tileID = tileJson.value("id", 0);
+                unsigned int tileID = tileJson.value("id", 0u);
                 std::string type = tileJson.value("type", "");
-                types[tileID] = type;
+                next.types[tileID] = type;
             }
         }
+        *this = std::move(next);
     }
 
     void

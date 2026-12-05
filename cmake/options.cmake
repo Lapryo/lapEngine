@@ -4,7 +4,7 @@ include(CMakeDependentOption)
 # Keep the original example option as a compatibility alias/default.
 option(INCLUDE_EXAMPLES "Build lapEngine examples (legacy option)" ${PROJECT_IS_TOP_LEVEL})
 option(LAP_BUILD_EXAMPLES "Build lapEngine examples" ${INCLUDE_EXAMPLES})
-option(LAP_BUILD_TESTS "Build CPU-only lapEngine smoke tests" OFF)
+option(LAP_BUILD_TESTS "Build lapEngine CPU-side unit, integration and regression tests" OFF)
 option(LAP_INCLUDE_SYSTEMS "Include default systems" ON)
 cmake_dependent_option(LAP_INCLUDE_RENDER_SYSTEM "Include RenderSystem" ON "LAP_INCLUDE_SYSTEMS" OFF)
 cmake_dependent_option(LAP_INCLUDE_PHYSICS_SYSTEM "Include PhysicsSystem" ON "LAP_INCLUDE_SYSTEMS" OFF)
