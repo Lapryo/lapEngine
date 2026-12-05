@@ -66,7 +66,7 @@ See the LICENSE.md file for more details.
 
 ## **AI NOTICE**
 
-AI was used in production of this engine, primarily to streamline development.
+AI was used in production of this engine, primarily to streamline development.<br>
 Design choices were not made by AI, all code made by AI is reviewed before it is implemented.
 
 Plans for the future is to completely revise any code written by AI.
